@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>قارئ مانجا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#0e1116;--bg2:#161b23;--card:#1b212c;--card2:#232b38;--line:#2b3444;
+  --ink:#eef2f8;--mut:#9aa7ba;--acc:#4f8cff;--acc2:#7c5cff;--ok:#35c759;--bad:#ff5a5a;--warn:#ffb340;
+  --chip:#232b38;--shadow:0 10px 30px rgba(0,0,0,.35);--r:16px;
+}
+html[data-theme="light"]{
+  --bg:#f4f6fa;--bg2:#ffffff;--card:#ffffff;--card2:#eef2f8;--line:#dde4ef;
+  --ink:#141a24;--mut:#5d6b80;--chip:#e8edf5;--shadow:0 10px 26px rgba(20,30,50,.12);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:40px}
+img{display:block;max-width:100%}
+a{color:var(--acc)}
+h1,h2,h3{font-family:Cairo,"IBM Plex Sans Arabic",sans-serif;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+/* app bar */
+.appbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.appbar-in{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-size:21px;flex:none;color:#fff}
+.appbar h1{font-size:21px;font-weight:900;line-height:1.1}
+.appbar .sub{font-size:12px;color:var(--mut)}
+.spacer{flex:1}
+.iconbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:18px;flex:none}
+.iconbtn:active{transform:scale(.95)}
+/* views */
+.view{display:none;padding:18px 0 30px}
+.view.on{display:block}
+.sec-title{font-size:19px;font-weight:800;margin:22px 0 12px;display:flex;align-items:center;gap:8px}
+.sec-title:first-child{margin-top:2px}
+.sec-title .more-link{margin-inline-start:auto;font-size:13px;color:var(--acc);font-weight:600;padding:8px 4px}
+/* search */
+.searchbar{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 16px}
+.searchbar input{flex:1;background:none;border:0;outline:0;min-height:40px;font-size:15px;min-width:0}
+.searchbar button{background:var(--acc);color:#fff;border-radius:999px;padding:0 20px;font-weight:700}
+/* chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{background:var(--chip);border:1px solid var(--line);color:var(--mut);border-radius:999px;padding:8px 16px;font-weight:600;font-size:13.5px;min-height:38px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+/* grid of manga */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+.mcard{text-align:start;padding:0;width:100%}
+.mcard .cov{position:relative;border-radius:12px;overflow:hidden;background:var(--card2);aspect-ratio:2/3;box-shadow:var(--shadow)}
+.mcard .cov img{width:100%;height:100%;object-fit:cover}
+.mcard .badge{position:absolute;top:8px;inset-inline-start:8px;background:rgba(10,14,20,.82);color:#fff;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px}
+.mcard .inlib{position:absolute;top:8px;inset-inline-end:8px;background:var(--ok);color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.mcard .t{font-weight:700;font-size:14px;margin-top:8px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mcard .s{color:var(--mut);font-size:12px;margin-top:2px}
+/* list rows */
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;width:100%;text-align:start}
+.row img.thumb{width:46px;height:64px;object-fit:cover;border-radius:8px;flex:none;background:var(--card2)}
+.row .grow{flex:1;min-width:0}
+.row .rt{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rs{color:var(--mut);font-size:12.5px;margin-top:2px;line-height:1.5}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.dot.g{background:var(--ok)}.dot.r{background:var(--bad)}
+/* empty / loading */
+.empty{text-align:center;color:var(--mut);padding:48px 20px;border:1.5px dashed var(--line);border-radius:var(--r);background:var(--bg2)}
+.empty .big{font-size:44px;margin-bottom:10px}
+.empty h3{color:var(--ink);font-size:18px;margin-bottom:6px}
+.empty p{margin:0 auto 16px;max-width:420px;line-height:1.8;font-size:14px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);margin:40px auto;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:11px 22px;font-size:14.5px;min-height:44px}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn.sm{padding:7px 16px;min-height:38px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:default}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+/* detail */
+.detail-head{display:flex;gap:18px;align-items:flex-start}
+.detail-head .cov{width:140px;flex:none;border-radius:14px;overflow:hidden;box-shadow:var(--shadow);aspect-ratio:2/3;background:var(--card2)}
+.detail-head .cov img{width:100%;height:100%;object-fit:cover}
+.detail-head h2{font-size:24px;font-weight:900;line-height:1.3}
+.meta{color:var(--mut);font-size:13px;line-height:1.9;margin-top:6px}
+.desc{line-height:1.95;color:var(--ink);font-size:14.5px;margin-top:16px;white-space:pre-line}
+.desc.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:560px){.detail-head .cov{width:104px}.detail-head h2{font-size:20px}}
+.chap{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;width:100%;text-align:start}
+.chap .grow{flex:1;min-width:0}
+.chap .ct{font-weight:700;font-size:14.5px}
+.chap .cs{color:var(--mut);font-size:12px;margin-top:2px}
+.chap.read{opacity:.55}
+.langtag{font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;background:var(--chip);color:var(--mut);flex:none}
+.langtag.ar{background:#123d24;color:#4ade80}
+html[data-theme="light"] .langtag.ar{background:#dcfce7;color:#166534}
+.mini{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card2);font-size:16px;flex:none}
+/* settings */
+.setcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.setcard h3{font-size:16px;font-weight:800;margin-bottom:6px}
+.setcard p{color:var(--mut);font-size:13px;line-height:1.85;margin:0 0 12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px;outline:0}
+.field input:focus,.field select:focus{border-color:var(--acc)}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;border-radius:999px;padding:8px 10px;font-weight:700;font-size:13px;color:var(--mut);min-height:38px;white-space:nowrap}
+.seg button.on{background:var(--acc);color:#fff}
+ol.steps{margin:0;padding-inline-start:20px;line-height:2.05;font-size:13.5px;color:var(--mut)}
+ol.steps b{color:var(--ink)}
+code{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12.5px;direction:ltr;display:inline-block}
+/* bottom nav (Mihon style) */
+.bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:50;background:color-mix(in srgb,var(--bg2) 94%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.bottomnav-in{max-width:640px;margin:0 auto;display:flex}
+.navbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 7px;color:var(--mut);font-size:11.5px;font-weight:600;position:relative}
+.navbtn .ic{font-size:21px;line-height:1;padding:3px 18px;border-radius:999px}
+.navbtn.on{color:var(--ink)}
+.navbtn.on .ic{background:color-mix(in srgb,var(--acc) 26%,transparent)}
+.navbtn .cnt{position:absolute;top:4px;inset-inline-end:calc(50% - 26px);background:var(--acc);color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 6px}
+/* reader */
+#reader{position:fixed;inset:0;z-index:100;background:#000;display:none;flex-direction:column}
+#reader.on{display:flex}
+#reader .rbar{background:rgba(10,13,18,.94);color:#eef2f8;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #26303f}
+#reader .rbar .rtitle{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reader .rbar .rsub{font-size:11.5px;color:#9aa7ba;font-weight:400}
+.rbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#1b212c;color:#eef2f8;font-size:17px;flex:none;border:1px solid #2b3444}
+.rbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#pages{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
+#pages.bg-white{background:#f2f2f2}#pages.bg-grey{background:#3a3f47}#pages.bg-black{background:#000}
+.pagewrap{position:relative;margin:0 auto;max-width:900px;line-height:0}
+.pagewrap img{width:100%;height:auto}
+.pagewrap .pnum{position:absolute;bottom:8px;inset-inline-end:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;border-radius:999px;padding:2px 9px;line-height:1.6;z-index:3}
+.bubble{position:absolute;background:#fff;color:#111;border-radius:14px;padding:5px 8px;line-height:1.45;font-weight:600;text-align:center;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,.35);z-index:2;overflow:hidden;direction:rtl}
+.bubble.sfx{background:rgba(255,243,196,.95)}
+#pages.paged{overflow:hidden;display:flex;align-items:center;justify-content:center}
+#pages.paged .pagewrap{display:none;max-height:100%}
+#pages.paged .pagewrap.cur{display:block}
+#pages.paged .pagewrap img{max-height:calc(100dvh - 130px);width:auto;max-width:100vw;margin:0 auto;object-fit:contain}
+#reader .rfoot{background:rgba(10,13,18,.94);color:#eef2f8;padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid #26303f}
+#reader .rfoot .frow{display:flex;align-items:center;gap:10px}
+#reader input[type=range]{flex:1;accent-color:var(--acc);min-height:36px}
+#reader .pglabel{font-size:12.5px;color:#c6d0df;min-width:64px;text-align:center;direction:ltr}
+.rpanel{background:#12161e;color:#eef2f8;border-top:1px solid #26303f;padding:14px 16px;display:none;max-height:52dvh;overflow-y:auto}
+.rpanel.on{display:block}
+.rpanel h4{margin:0 0 10px;font-size:14px}
+.rpanel .seg{background:#0b0e13;border-color:#26303f}
+.rpanel .seg button{color:#9aa7ba}
+.rpanel .seg button.on{background:var(--acc);color:#fff}
+.rpanel label{font-size:12.5px;color:#c6d0df;font-weight:700;display:block;margin:12px 0 6px}
+.rpanel input[type=text],.rpanel input[type=password]{width:100%;background:#0b0e13;border:1px solid #26303f;border-radius:12px;padding:11px 14px;min-height:46px;outline:0;color:#eef2f8}
+.prog{height:8px;background:#26303f;border-radius:999px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .3s}
+/* toast */
+#toast{position:fixed;bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:50%;transform:translateX(-50%) translateY(20px);background:#1d2531;color:#fff;border:1px solid #334052;border-radius:14px;padding:12px 18px;font-size:13.5px;font-weight:600;z-index:200;opacity:0;pointer-events:none;transition:.25s;max-width:min(92vw,520px);text-align:center;line-height:1.7;box-shadow:var(--shadow)}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.note{font-size:12.5px;color:var(--mut);line-height:1.85}
+.errbox{background:#3a1717;border:1px solid #7a2b2b;color:#ffd7d7;border-radius:14px;padding:14px 16px;font-size:13.5px;line-height:1.85;margin:14px 0}
+html[data-theme="light"] .errbox{background:#fee2e2;border-color:#fca5a5;color:#7f1d1d}
+.okbox{background:#12351f;border:1px solid #1f6b3a;color:#c9f5d6;border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.85;margin:12px 0}
+html[data-theme="light"] .okbox{background:#dcfce7;border-color:#86efac;color:#14532d}
+</style>
+</head>
+<body>
+
+<header class="appbar" id="appbar">
+  <div class="appbar-in">
+    <div class="logo" aria-hidden="true">📖</div>
+    <div>
+      <h1 id="barTitle">المكتبة</h1>
+      <div class="sub" id="barSub">قارئ مانجا — مصادر وفصول وترجمة عربي</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="themeBtn" title="الوضع الليلي / النهاري" aria-label="تبديل المظهر">🌙</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- LIBRARY -->
+  <section class="view on" id="view-library">
+    <div class="searchbar"><span aria-hidden="true">🔎</span><input id="libSearch" type="search" placeholder="دوّر في مكتبتك…"><button id="libSearchBtn">بحث</button></div>
+    <div class="chips" id="libCats"></div>
+    <div id="libBody"></div>
+  </section>
+
+  <!-- UPDATES -->
+  <section class="view" id="view-updates">
+    <h2 class="sec-title">🆕 أحدث الفصول</h2>
+    <p class="note" style="margin:-4px 0 14px">آخر فصول نزلت على مصدر MangaDex بلغات الفصول اللي مختارها في «المزيد». لو عندك أعمال في المكتبة، فصولها الجديدة بتتعلّم بنجمة ⭐.</p>
+    <div id="updBody"><div class="spin"></div></div>
+    <div class="btnrow"><button class="btn ghost" id="updMore">تحميل المزيد</button></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view" id="view-history">
+    <h2 class="sec-title">🕘 سجل القراءة</h2>
+    <div id="histBody"></div>
+  </section>
+
+  <!-- BROWSE -->
+  <section class="view" id="view-browse">
+    <h2 class="sec-title">🧭 المصادر</h2>
+    <div class="rows" id="sources"></div>
+
+    <h2 class="sec-title">🔎 بحث في MangaDex</h2>
+    <div class="searchbar"><span aria-hidden="true">🔎</span><input id="q" type="search" placeholder="اسم المانجا أو المانهوا… مثال: Solo Leveling"><button id="qBtn">بحث</button></div>
+    <div class="chips" id="browseChips"></div>
+    <div id="browseBody"><div class="spin"></div></div>
+    <div class="btnrow"><button class="btn ghost" id="browseMore" style="display:none">تحميل المزيد</button></div>
+  </section>
+
+  <!-- DETAIL -->
+  <section class="view" id="view-detail">
+    <div class="btnrow" style="margin-top:0"><button class="btn ghost sm" id="backBtn">→ رجوع</button></div>
+    <div id="detailBody"></div>
+  </section>
+
+  <!-- MORE -->
+  <section class="view" id="view-more">
+    <h2 class="sec-title">⚙️ المزيد والإعدادات</h2>
+
+    <div class="setcard">
+      <h3>🔑 ترجمة عربي بمفتاح Google (Gemini)</h3>
+      <p>الصق مفتاح Gemini بتاعك هنا، والترجمة هتتحط <b>مكان الكلام الأصلي</b> على الصفحة نفسها وانت بتقرأ. المفتاح بيقعد في جلسة الصفحة دي بس ومش بيتحفظ ولا بيتبعت لأي مكان غير Google.</p>
+      <div class="field"><label for="gemKey">مفتاح Gemini API</label>
+        <input id="gemKey" type="password" dir="ltr" placeholder="AIza…" autocomplete="off"></div>
+      <div class="field"><label for="gemModel">الموديل</label>
+        <input id="gemModel" type="text" dir="ltr" value="gemini-2.5-flash"></div>
+      <div class="btnrow" style="margin:0">
+        <button class="btn" id="testKey">اختبار المفتاح</button>
+        <a class="btn ghost" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">هات مفتاح مجاني</a>
+      </div>
+      <div id="keyResult"></div>
+    </div>
+
+    <div class="setcard">
+      <h3>📚 القراءة</h3>
+      <div class="field"><label>وضع القراءة الافتراضي</label>
+        <div class="seg" id="setMode">
+          <button data-v="scroll" class="on">تمرير عمودي</button>
+          <button data-v="paged-rtl">صفحات يمين ← شمال</button>
+          <button data-v="paged-ltr">صفحات شمال ← يمين</button>
+        </div></div>
+      <div class="field"><label>خلفية القارئ</label>
+        <div class="seg" id="setBg">
+          <button data-v="black" class="on">أسود</button>
+          <button data-v="grey">رمادي</button>
+          <button data-v="white">أبيض</button>
+        </div></div>
+      <div class="field"><label>جودة الصفحات</label>
+        <div class="seg" id="setQuality">
+          <button data-v="data" class="on">عالية</button>
+          <button data-v="dataSaver">موفّرة للنت</button>
+        </div></div>
+      <div class="field"><label>لغات الفصول</label>
+        <div class="seg" id="setLangs">
+          <button data-v="ar,en" class="on">عربي + إنجليزي</button>
+          <button data-v="ar">عربي بس</button>
+          <button data-v="en">إنجليزي بس</button>
+        </div></div>
+      <div class="field"><label>تصنيف المحتوى في التصفح</label>
+        <div class="seg" id="setRating">
+          <button data-v="safe" class="on">آمن</button>
+          <button data-v="safe,suggestive">آمن + إيحائي</button>
+        </div></div>
+    </div>
+
+    <div class="setcard">
+      <h3>📁 ملفاتك المحلية</h3>
+      <p>افتح فصل من جهازك: ملف CBZ أو ZIP أو صور الصفحات مرة واحدة، واقراه وترجمه هنا على طول.</p>
+      <div class="btnrow" style="margin:0">
+        <button class="btn" id="importLocal">استيراد CBZ / ZIP / صور</button>
+      </div>
+      <input type="file" id="localFiles" accept=".cbz,.zip,image/*" multiple hidden>
+    </div>
+
+    <div class="setcard">
+      <h3>💾 نسخة احتياطية</h3>
+      <p>المكتبة والسجل والإعدادات بيقعدوا في جلسة الصفحة. نزّل نسخة احتياطية ملف JSON وارجع استوردها أي وقت — زي باك أب Mihon بالظبط. المفتاح مش بيتحط في النسخة.</p>
+      <div class="btnrow" style="margin:0">
+        <button class="btn ghost" id="exportBtn">تنزيل نسخة احتياطية</button>
+        <button class="btn ghost" id="importBtn">استيراد نسخة</button>
+      </div>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="setcard">
+      <h3>🐙 ارفع الموقع على GitHub Pages</h3>
+      <p>الموقع كله ملف واحد <code>index.html</code>. نزّله وارفعه بنفسك في دقيقتين:</p>
+      <ol class="steps">
+        <li>دوس <b>تنزيل index.html</b> تحت.</li>
+        <li>على GitHub اعمل مستودع جديد (Repository) وخليه <b>Public</b>.</li>
+        <li>ارفَع الملف باسم <code>index.html</code> في جذر المستودع.</li>
+        <li>من <b>Settings ← Pages</b> اختار الفرع <code>main</code> والمجلد <code>/ (root)</code> ودوس Save.</li>
+        <li>بعد دقيقة هيظهر لك لينك موقعك: <code>https://اسمك.github.io/اسم-المستودع/</code></li>
+      </ol>
+      <div class="btnrow">
+        <button class="btn" id="dlIndex">تنزيل index.html</button>
+        <a class="btn ghost" href="https://github.com/new" target="_blank" rel="noopener">مستودع جديد على GitHub</a>
+      </div>
+    </div>
+
+    <div class="setcard">
+      <h3>ℹ️ عن القارئ</h3>
+      <p style="margin:0">قارئ مانجا على فكرة Mihon: مكتبة، تحديثات، سجل، مصادر وفصول، تنزيل فصول CBZ، وترجمة عربي فورية مكان الكلام الأصلي بمفتاح Gemini بتاعك. المصدر المدمج هو MangaDex، والفصول والصور بتتجاب منه مباشرة وقت القراءة.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="bottomnav" aria-label="التنقل الرئيسي">
+  <div class="bottomnav-in">
+    <button class="navbtn on" data-view="library"><span class="ic">📚</span>المكتبة<span class="cnt" id="libCnt" style="display:none">0</span></button>
+    <button class="navbtn" data-view="updates"><span class="ic">🆕</span>التحديثات</button>
+    <button class="navbtn" data-view="history"><span class="ic">🕘</span>السجل</button>
+    <button class="navbtn" data-view="browse"><span class="ic">🧭</span>تصفح</button>
+    <button class="navbtn" data-view="more"><span class="ic">☰</span>المزيد</button>
+  </div>
+</nav>
+
+<!-- READER -->
+<div id="reader" role="dialog" aria-label="قارئ الفصول">
+  <div class="rbar">
+    <button class="rbtn" id="rClose" aria-label="إغلاق القارئ">✕</button>
+    <div class="rtitle"><span id="rTitle">—</span><div class="rsub" id="rSub"></div></div>
+    <button class="rbtn" id="rTranslate" title="ترجمة عربي" aria-label="ترجمة عربي">🌐</button>
+    <button class="rbtn" id="rSettings" title="إعدادات القراءة" aria-label="إعدادات القراءة">⚙️</button>
+  </div>
+  <div id="pages" class="bg-black"></div>
+  <div class="rpanel" id="panelTranslate">
+    <h4>🌐 ترجمة عربي مكان الكلام الأصلي</h4>
+    <div id="trKeyWrap">
+      <label for="rGemKey">مفتاح Gemini (لو لسه ما حطيتوش في «المزيد»)</label>
+      <input id="rGemKey" type="password" dir="ltr" placeholder="AIza…" autocomplete="off">
+    </div>
+    <div class="btnrow">
+      <button class="btn sm" id="trPage">ترجم الصفحة دي</button>
+      <button class="btn sm ghost" id="trAll">ترجم الفصل كله</button>
+      <button class="btn sm ghost" id="trToggle">إخفاء الترجمة</button>
+      <button class="btn sm danger" id="trStop" style="display:none">إيقاف</button>
+    </div>
+    <div class="prog" id="trProgWrap" style="display:none"><i id="trProg"></i></div>
+    <div id="trStatus" class="note" style="color:#c6d0df"></div>
+    <label for="trFont">حجم خط الترجمة: <span id="trFontVal">14</span></label>
+    <input type="range" id="trFont" min="10" max="24" value="14" style="width:100%;accent-color:var(--acc);min-height:36px">
+  </div>
+  <div class="rpanel" id="panelSettings">
+    <h4>⚙️ إعدادات القراءة</h4>
+    <label>وضع القراءة</label>
+    <div class="seg" id="rMode">
+      <button data-v="scroll">تمرير عمودي</button>
+      <button data-v="paged-rtl">يمين ← شمال</button>
+      <button data-v="paged-ltr">شمال ← يمين</button>
+    </div>
+    <label>الخلفية</label>
+    <div class="seg" id="rBg">
+      <button data-v="black">أسود</button>
+      <button data-v="grey">رمادي</button>
+      <button data-v="white">أبيض</button>
+    </div>
+    <div class="btnrow">
+      <button class="btn sm ghost" id="rDownload">⬇ تنزيل الفصل CBZ</button>
+    </div>
+  </div>
+  <div class="rfoot">
+    <div class="frow">
+      <button class="rbtn" id="rPrevCh" title="الفصل اللي قبله" aria-label="الفصل اللي قبله">⏮</button>
+      <span class="pglabel" id="pgLabel">0 / 0</span>
+      <input type="range" id="pgSlider" min="1" max="1" value="1" aria-label="الصفحة">
+      <button class="rbtn" id="rNextCh" title="الفصل اللي بعده" aria-label="الفصل اللي بعده">⏭</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var toastT=null;
+function toast(msg,ms){var t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove("on")},ms||3400)}
+function ago(iso){var d=(Date.now()-new Date(iso).getTime())/1000;if(d<3600)return"من "+Math.max(1,Math.round(d/60))+" دقيقة";if(d<86400)return"من "+Math.round(d/3600)+" ساعة";if(d<86400*30)return"من "+Math.round(d/86400)+" يوم";return new Date(iso).toLocaleDateString("ar-EG")}
+
+/* ---------- state (session only) ---------- */
+var S={
+  view:"library", prevView:"browse",
+  library:{},          // id -> {id,title,cover,cat,source,addedAt,lastChapter}
+  history:[],          // {mangaId,title,cover,chapterId,chapterLabel,page,pages,at,local}
+  readChapters:{},     // chapterId -> true
+  settings:{mode:"scroll",bg:"black",quality:"data",langs:"ar,en",rating:"safe"},
+  gemKey:"", gemModel:"gemini-2.5-flash",
+  libCat:"الكل",
+  browse:{mode:"popular",q:"",offset:0,items:[],total:0,loading:false},
+  updates:{offset:0,items:[],loaded:false},
+  detail:null,         // {manga, chapters, chapOffset, chapTotal, langFilter}
+  localManga:{},       // id -> {id,title,cover,chapters:[{id,label,pages:[{blob,url}]}]}
+  reader:null          // {mangaId,title,chapterId,label,pages:[url],blobs,page,translations:{},showTr:true,chapters:[],chapIdx}
+};
+var CATS=["الكل","بقرأ","هقرأ بعدين","خلصت","مفضلة"];
+var API="https://api.mangadex.org";
+
+function ratings(){return S.settings.rating.split(",")}
+function langs(){return S.settings.langs.split(",")}
+function qs(params){
+  var out=[];
+  Object.keys(params).forEach(function(k){
+    var v=params[k]; if(v==null||v==="")return;
+    if(Array.isArray(v))v.forEach(function(x){out.push(encodeURIComponent(k)+"="+encodeURIComponent(x))});
+    else out.push(encodeURIComponent(k)+"="+encodeURIComponent(v));
+  });
+  return out.join("&");
+}
+function api(path,params){
+  var url=API+path+(params?"?"+qs(params):"");
+  return fetch(url,{headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok)throw new Error("المصدر رد بخطأ "+r.status);
+    return r.json();
+  });
+}
+function pickTitle(attr){
+  var t=attr.title||{}, alts=attr.altTitles||[];
+  function find(lang){for(var i=0;i<alts.length;i++)if(alts[i][lang])return alts[i][lang];return null}
+  return find("ar")||t.en||find("en")||t["ja-ro"]||t["ko-ro"]||Object.values(t)[0]||"بدون عنوان";
+}
+function coverUrl(m,size){
+  var rel=(m.relationships||[]).filter(function(r){return r.type==="cover_art"})[0];
+  if(!rel||!rel.attributes||!rel.attributes.fileName)return "";
+  return "https://uploads.mangadex.org/covers/"+m.id+"/"+rel.attributes.fileName+"."+(size||256)+".jpg";
+}
+function mangaCard(m){
+  var title=pickTitle(m.attributes), cov=coverUrl(m,256);
+  var inLib=!!S.library[m.id];
+  var st={ongoing:"مستمرة",completed:"مكتملة",hiatus:"متوقفة مؤقتًا",cancelled:"ملغية"}[m.attributes.status]||"";
+  return '<button class="mcard" data-open="'+m.id+'"><span class="cov">'+
+    (cov?'<img loading="lazy" src="'+esc(cov)+'" alt="غلاف '+esc(title)+'">':"")+
+    (st?'<span class="badge">'+st+"</span>":"")+(inLib?'<span class="inlib">✓</span>':"")+
+    '</span><span class="t">'+esc(title)+'</span><span class="s">'+
+    esc((m.attributes.year||"")+(m.attributes.originalLanguage?" • "+m.attributes.originalLanguage.toUpperCase():""))+"</span></button>";
+}
+function bindCards(root){
+  $$("[data-open]",root).forEach(function(el){el.onclick=function(){openDetail(el.getAttribute("data-open"))}});
+}
+
+/* ---------- navigation ---------- */
+var TITLES={library:["المكتبة","أعمالك اللي بتتابعها"],updates:["التحديثات","أحدث الفصول من المصدر"],history:["السجل","كمّل من حيث وقفت"],browse:["تصفح","مصادر وفصول — على فكرة Mihon"],more:["المزيد","الإعدادات والترجمة والنسخ الاحتياطي"],detail:["تفاصيل العمل",""]};
+function show(view){
+  S.view=view;
+  $$(".view").forEach(function(v){v.classList.toggle("on",v.id==="view-"+view)});
+  $$(".navbtn").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-view")===view)});
+  var t=TITLES[view]||["قارئ مانجا",""];
+  $("#barTitle").textContent=t[0];$("#barSub").textContent=t[1];
+  window.scrollTo(0,0);
+  if(view==="library")renderLibrary();
+  if(view==="history")renderHistory();
+  if(view==="updates"&&!S.updates.loaded)loadUpdates(true);
+  if(view==="browse"&&!S.browse.items.length&&!S.browse.loading)loadBrowse(true);
+}
+$$(".navbtn").forEach(function(b){b.onclick=function(){show(b.getAttribute("data-view"))}});
+$("#themeBtn").onclick=function(){
+  var h=document.documentElement, light=h.getAttribute("data-theme")==="light";
+  h.setAttribute("data-theme",light?"dark":"light");
+  this.textContent=light?"🌙":"☀️";
+};
+document.documentElement.setAttribute("data-theme","dark");
+
+/* ---------- library ---------- */
+function renderLibCats(){
+  $("#libCats").innerHTML=CATS.map(function(c){
+    var n=c==="الكل"?Object.keys(S.library).length:Object.values(S.library).filter(function(m){return m.cat===c}).length;
+    return '<button class="chip'+(S.libCat===c?" on":"")+'" data-cat="'+c+'">'+c+(n?" ("+n+")":"")+"</button>";
+  }).join("");
+  $$("#libCats .chip").forEach(function(b){b.onclick=function(){S.libCat=b.getAttribute("data-cat");renderLibrary()}});
+  var total=Object.keys(S.library).length, cnt=$("#libCnt");
+  cnt.style.display=total?"":"none";cnt.textContent=total;
+}
+function renderLibrary(){
+  renderLibCats();
+  var q=($("#libSearch").value||"").trim().toLowerCase();
+  var items=Object.values(S.library).filter(function(m){
+    return (S.libCat==="الكل"||m.cat===S.libCat)&&(!q||m.title.toLowerCase().indexOf(q)>-1);
+  }).sort(function(a,b){return b.addedAt-a.addedAt});
+  var body=$("#libBody");
+  if(!Object.keys(S.library).length){
+    body.innerHTML='<div class="empty"><div class="big">📚</div><h3>مكتبتك فاضية لسه</h3><p>زي Mihon بالظبط: روح «تصفح»، اختار مصدر، وافتح أي عمل ودوس «أضف للمكتبة». أو استورد فصل CBZ من جهازك من «المزيد».</p><button class="btn" id="goBrowse">تصفح المصادر</button></div>';
+    $("#goBrowse").onclick=function(){show("browse")};
+    return;
+  }
+  if(!items.length){body.innerHTML='<div class="empty"><div class="big">🔎</div><h3>مفيش نتائج</h3><p>جرّب كلمة تانية أو غيّر التصنيف.</p></div>';return}
+  body.innerHTML='<div class="grid">'+items.map(function(m){
+    return '<button class="mcard" data-open="'+m.id+'"><span class="cov">'+(m.cover?'<img loading="lazy" src="'+esc(m.cover)+'" alt="غلاف '+esc(m.title)+'">':"")+
+      '<span class="badge">'+esc(m.cat)+'</span></span><span class="t">'+esc(m.title)+'</span><span class="s">'+esc(m.lastChapter||"")+"</span></button>";
+  }).join("")+"</div>";
+  bindCards(body);
+}
+$("#libSearchBtn").onclick=renderLibrary;
+$("#libSearch").addEventListener("input",renderLibrary);
+
+/* ---------- history ---------- */
+function renderHistory(){
+  var body=$("#histBody");
+  if(!S.history.length){
+    body.innerHTML='<div class="empty"><div class="big">🕘</div><h3>لسه ما قريتش حاجة</h3><p>أي فصل تفتحه هيتسجل هنا عشان تكمّل من حيث وقفت.</p><button class="btn" onclick="document.querySelector(\'[data-view=browse]\').click()">ابدأ القراءة</button></div>';
+    return;
+  }
+  body.innerHTML='<div class="rows">'+S.history.map(function(h,i){
+    return '<div class="row">'+(h.cover?'<img class="thumb" src="'+esc(h.cover)+'" alt="">':"")+
+      '<div class="grow"><div class="rt">'+esc(h.title)+'</div><div class="rs">'+esc(h.chapterLabel)+" • صفحة "+h.page+" من "+h.pages+" • "+ago(h.at)+'</div></div>'+
+      '<button class="btn sm" data-resume="'+i+'">كمّل</button></div>';
+  }).join("")+'</div><div class="btnrow"><button class="btn danger sm" id="clearHist">مسح السجل</button></div>';
+  $$("[data-resume]",body).forEach(function(b){b.onclick=function(){
+    var h=S.history[+b.getAttribute("data-resume")];
+    if(h.local){openLocalChapter(h.mangaId,h.chapterId,h.page)}
+    else{openDetail(h.mangaId).then(function(){var ch=(S.detail.chapters||[]).filter(function(c){return c.id===h.chapterId})[0];if(ch)openChapter(ch,h.page);else toast("الفصل ده مش ظاهر في القائمة الحالية، افتحه من قائمة الفصول")})}
+  }});
+  $("#clearHist").onclick=function(){S.history=[];renderHistory();toast("اتمسح السجل")};
+}
+function pushHistory(h){
+  S.history=S.history.filter(function(x){return x.chapterId!==h.chapterId});
+  S.history.unshift(h); S.history=S.history.slice(0,60);
+}
+
+/* ---------- browse / sources ---------- */
+var BROWSE_MODES=[
+  {id:"popular",label:"🔥 الأكثر متابعة"},
+  {id:"latest",label:"🆕 أحدث تحديث"},
+  {id:"arabic",label:"🇸🇦 مترجم عربي"},
+  {id:"manhwa",label:"🇰🇷 مانهوا"},
+  {id:"manga",label:"🇯🇵 مانجا"},
+  {id:"manhua",label:"🇨🇳 مانهوا صيني"}
+];
+function renderSources(){
+  $("#sources").innerHTML=
+    '<div class="row"><span class="dot g"></span><div class="grow"><div class="rt">MangaDex</div><div class="rs">مصدر مدمج شغال — بحث وفصول وصفحات مباشرة، وفيه ترجمات عربي لفصول كتير</div></div><span class="langtag ar">مثبّت</span></div>'+
+    '<div class="row"><span class="dot g"></span><div class="grow"><div class="rt">ملفاتي المحلية</div><div class="rs">CBZ / ZIP / صور من جهازك — تتقري وتتترجم هنا</div></div><button class="btn sm ghost" id="srcLocal">استيراد</button></div>'+
+    '<div class="row"><span class="dot r"></span><div class="grow"><div class="rt">إضافات مصادر تانية</div><div class="rs">في Mihon الإضافات بتتثبت من مستودعات خارجية. هنا المصدر المدمج هو MangaDex بس، وأي مصدر تاني محتاج إضافة لوحده.</div></div></div>';
+  $("#srcLocal").onclick=function(){$("#localFiles").click()};
+}
+function renderBrowseChips(){
+  $("#browseChips").innerHTML=BROWSE_MODES.map(function(m){
+    return '<button class="chip'+(S.browse.mode===m.id&&!S.browse.q?" on":"")+'" data-mode="'+m.id+'">'+m.label+"</button>";
+  }).join("");
+  $$("#browseChips .chip").forEach(function(b){b.onclick=function(){
+    S.browse.mode=b.getAttribute("data-mode");S.browse.q="";$("#q").value="";loadBrowse(true);
+  }});
+}
+function browseParams(){
+  var p={"limit":30,"offset":S.browse.offset,"includes[]":["cover_art"],"contentRating[]":ratings(),"hasAvailableChapters":"true"};
+  if(S.browse.q){p.title=S.browse.q;p["order[relevance]"]="desc"}
+  else if(S.browse.mode==="popular")p["order[followedCount]"]="desc";
+  else if(S.browse.mode==="latest")p["order[latestUploadedChapter]"]="desc";
+  else if(S.browse.mode==="arabic"){p["availableTranslatedLanguage[]"]=["ar"];p["order[followedCount]"]="desc"}
+  else if(S.browse.mode==="manhwa"){p["originalLanguage[]"]=["ko"];p["order[followedCount]"]="desc"}
+  else if(S.browse.mode==="manga"){p["originalLanguage[]"]=["ja"];p["order[followedCount]"]="desc"}
+  else if(S.browse.mode==="manhua"){p["originalLanguage[]"]=["zh","zh-hk"];p["order[followedCount]"]="desc"}
+  return p;
+}
+function loadBrowse(reset){
+  if(reset){S.browse.offset=0;S.browse.items=[]}
+  S.browse.loading=true;renderBrowseChips();
+  var body=$("#browseBody");
+  if(reset)body.innerHTML='<div class="spin"></div>';
+  api("/manga",browseParams()).then(function(res){
+    S.browse.loading=false;
+    S.browse.total=res.total||0;
+    S.browse.items=S.browse.items.concat(res.data||[]);
+    S.browse.offset=S.browse.items.length;
+    if(!S.browse.items.length){
+      body.innerHTML='<div class="empty"><div class="big">📭</div><h3>مفيش نتائج</h3><p>جرّب الاسم بالإنجليزي أو الياباني، أو غيّر تصنيف المحتوى من «المزيد».</p></div>';
+    }else{
+      body.innerHTML='<div class="grid">'+S.browse.items.map(mangaCard).join("")+"</div>";
+      bindCards(body);
+    }
+    $("#browseMore").style.display=S.browse.offset<S.browse.total?"":"none";
+  }).catch(function(e){
+    S.browse.loading=false;
+    body.innerHTML='<div class="errbox">⚠️ معرفناش نوصل للمصدر: '+esc(e.message)+'<br>اتأكد من النت وجرّب تاني.</div><div class="btnrow"><button class="btn" id="browseRetry">حاول تاني</button></div>';
+    $("#browseRetry").onclick=function(){loadBrowse(true)};
+  });
+}
+$("#qBtn").onclick=function(){S.browse.q=$("#q").value.trim();loadBrowse(true)};
+$("#q").addEventListener("keydown",function(e){if(e.key==="Enter")$("#qBtn").click()});
+$("#browseMore").onclick=function(){loadBrowse(false)};
+
+/* ---------- updates ---------- */
+function loadUpdates(reset){
+  if(reset){S.updates.offset=0;S.updates.items=[]}
+  var body=$("#updBody");
+  if(reset)body.innerHTML='<div class="spin"></div>';
+  api("/chapter",{
+    "limit":100,"offset":S.updates.offset,"includes[]":["manga","scanlation_group"],
+    "translatedLanguage[]":langs(),"contentRating[]":ratings(),
+    "order[publishAt]":"desc","includeFutureUpdates":"0","includeEmptyPages":"0"
+  }).then(function(res){
+    S.updates.loaded=true;
+    S.updates.items=S.updates.items.concat((res.data||[]).filter(function(c){return c.attributes.pages>0}));
+    S.updates.offset+=100;
+    body.innerHTML='<div class="rows">'+S.updates.items.map(function(ch){
+      var rel=(ch.relationships||[]).filter(function(r){return r.type==="manga"})[0];
+      var title=rel&&rel.attributes?pickTitle(rel.attributes):"عمل";
+      var star=rel&&S.library[rel.id]?" ⭐":"";
+      var a=ch.attributes;
+      return '<button class="row" data-upd="'+ch.id+'" data-manga="'+(rel?rel.id:"")+'"><div class="grow"><div class="rt">'+esc(title)+star+'</div><div class="rs">فصل '+esc(a.chapter||"—")+(a.title?" — "+esc(a.title):"")+" • "+ago(a.publishAt)+'</div></div><span class="langtag '+(a.translatedLanguage==="ar"?"ar":"")+'">'+esc((a.translatedLanguage||"").toUpperCase())+"</span></button>";
+    }).join("")+"</div>";
+    $$("[data-upd]",body).forEach(function(b){b.onclick=function(){
+      var mid=b.getAttribute("data-manga"), cid=b.getAttribute("data-upd");
+      if(!mid)return;
+      openDetail(mid).then(function(){
+        var ch=(S.detail.chapters||[]).filter(function(c){return c.id===cid})[0];
+        if(ch)openChapter(ch,1); else toast("افتح الفصل من قائمة الفصول تحت");
+      });
+    }});
+  }).catch(function(e){
+    body.innerHTML='<div class="errbox">⚠️ معرفناش نجيب التحديثات: '+esc(e.message)+'</div><div class="btnrow"><button class="btn" id="updRetry">حاول تاني</button></div>';
+    $("#updRetry").onclick=function(){loadUpdates(true)};
+  });
+}
+$("#updMore").onclick=function(){loadUpdates(false)};
+
+/* ---------- detail ---------- */
+$("#backBtn").onclick=function(){show(S.prevView==="detail"?"browse":S.prevView)};
+function openDetail(id){
+  if(S.localManga[id])return openLocalDetail(id);
+  if(S.view!=="detail")S.prevView=S.view;
+  show("detail");
+  var body=$("#detailBody");
+  body.innerHTML='<div class="spin"></div>';
+  return api("/manga/"+id,{"includes[]":["cover_art","author","artist"]}).then(function(res){
+    var m=res.data;
+    S.detail={manga:m,chapters:[],chapOffset:0,chapTotal:0,lang:"all",order:"desc"};
+    renderDetail();
+    return loadChapters(true);
+  }).catch(function(e){
+    body.innerHTML='<div class="errbox">⚠️ معرفناش نجيب العمل: '+esc(e.message)+"</div>";
+  });
+}
+function renderDetail(){
+  var m=S.detail.manga,a=m.attributes,title=pickTitle(a),cov=coverUrl(m,512);
+  var desc=(a.description&&(a.description.ar||a.description.en))||"مفيش وصف متاح للعمل ده.";
+  var tags=(a.tags||[]).map(function(t){return t.attributes.name.en}).filter(Boolean).slice(0,10);
+  var authors=(m.relationships||[]).filter(function(r){return r.type==="author"||r.type==="artist"})
+    .map(function(r){return r.attributes&&r.attributes.name}).filter(Boolean);
+  var inLib=!!S.library[m.id];
+  var st={ongoing:"مستمرة 🟢",completed:"مكتملة ✅",hiatus:"متوقفة مؤقتًا ⏸",cancelled:"ملغية ❌"}[a.status]||a.status||"";
+  $("#detailBody").innerHTML=
+    '<div class="detail-head"><div class="cov">'+(cov?'<img src="'+esc(cov)+'" alt="غلاف '+esc(title)+'">':"")+"</div>"+
+    '<div style="flex:1;min-width:0"><h2>'+esc(title)+"</h2>"+
+    '<div class="meta">'+esc(st)+(a.year?" • "+a.year:"")+(authors.length?"<br>✍️ "+esc(authors.join("، ")):"")+
+    "<br>المصدر: MangaDex</div>"+
+    '<div class="chips" style="margin:10px 0 0">'+tags.map(function(t){return '<span class="chip" style="cursor:default">'+esc(t)+"</span>"}).join("")+"</div>"+
+    "</div></div>"+
+    '<p class="desc clamp" id="descTxt">'+esc(desc)+'</p><button class="btn ghost sm" id="descMore">اقرأ المزيد</button>'+
+    '<div class="btnrow">'+
+      '<button class="btn" id="libToggle">'+(inLib?"✓ في المكتبة — شيله":"＋ أضف للمكتبة")+"</button>"+
+      '<button class="btn ghost" id="startRead">▶ ابدأ القراءة</button>'+
+    "</div>"+
+    (inLib?'<div class="field" style="max-width:320px"><label>تصنيف المكتبة</label><select id="catSel">'+
+      CATS.slice(1).map(function(c){return '<option'+(S.library[m.id].cat===c?" selected":"")+">"+c+"</option>"}).join("")+"</select></div>":"")+
+    '<h2 class="sec-title">📑 الفصول <span class="note" id="chapCount"></span></h2>'+
+    '<div class="chips" id="chapChips"></div>'+
+    '<div id="chapBody"><div class="spin"></div></div>'+
+    '<div class="btnrow"><button class="btn ghost" id="chapMore" style="display:none">تحميل فصول أكتر</button></div>';
+  $("#descMore").onclick=function(){
+    var d=$("#descTxt"),open=d.classList.toggle("clamp");
+    this.textContent=open?"اقرأ المزيد":"اقرأ أقل";
+  };
+  $("#libToggle").onclick=function(){
+    if(S.library[m.id]){delete S.library[m.id];toast("اتشال من المكتبة")}
+    else{S.library[m.id]={id:m.id,title:title,cover:coverUrl(m,256),cat:"بقرأ",source:"MangaDex",addedAt:Date.now(),lastChapter:""};toast("اتضاف للمكتبة 📚")}
+    renderDetail();renderChapters();
+  };
+  var catSel=$("#catSel");
+  if(catSel)catSel.onchange=function(){S.library[m.id].cat=this.value;toast("التصنيف بقى: "+this.value)};
+  $("#startRead").onclick=function(){
+    var chs=S.detail.chapters.filter(function(c){return c.attributes.pages>0}).slice().sort(function(x,y){return (parseFloat(x.attributes.chapter)||0)-(parseFloat(y.attributes.chapter)||0)});
+    if(chs.length)openChapter(chs[0],1);else toast("لسه بنحمّل الفصول…");
+  };
+  $("#chapMore").onclick=function(){loadChapters(false)};
+  renderChapChips();
+}
+function renderChapChips(){
+  var el=$("#chapChips");if(!el)return;
+  var opts=[["all","كل اللغات"],["ar","عربي 🇸🇦"],["en","إنجليزي"]];
+  el.innerHTML=opts.map(function(o){return '<button class="chip'+(S.detail.lang===o[0]?" on":"")+'" data-lang="'+o[0]+'">'+o[1]+"</button>"}).join("")+
+    '<button class="chip" id="chapOrder">'+(S.detail.order==="desc"?"⬇ الأحدث الأول":"⬆ الأقدم الأول")+"</button>";
+  $$("[data-lang]",el).forEach(function(b){b.onclick=function(){S.detail.lang=b.getAttribute("data-lang");renderChapChips();loadChapters(true)}});
+  $("#chapOrder").onclick=function(){S.detail.order=S.detail.order==="desc"?"asc":"desc";renderChapChips();loadChapters(true)};
+}
+function loadChapters(reset){
+  if(reset){S.detail.chapOffset=0;S.detail.chapters=[]}
+  var useLangs=S.detail.lang==="all"?langs():[S.detail.lang];
+  return api("/manga/"+S.detail.manga.id+"/feed",{
+    "limit":100,"offset":S.detail.chapOffset,"includes[]":["scanlation_group"],
+    "translatedLanguage[]":useLangs,"contentRating[]":["safe","suggestive","erotica","pornographic"],
+    "order[chapter]":S.detail.order,"includeFutureUpdates":"0","includeEmptyPages":"0"
+  }).then(function(res){
+    S.detail.chapTotal=res.total||0;
+    S.detail.chapters=S.detail.chapters.concat(res.data||[]);
+    S.detail.chapOffset=S.detail.chapters.length;
+    renderChapters();
+  }).catch(function(e){
+    var b=$("#chapBody");if(b)b.innerHTML='<div class="errbox">⚠️ معرفناش نجيب الفصول: '+esc(e.message)+"</div>";
+  });
+}
+function chapterLabel(a){return "فصل "+(a.chapter||"—")+(a.title?" — "+a.title:"")}
+function renderChapters(){
+  var body=$("#chapBody");if(!body)return;
+  var cc=$("#chapCount");if(cc)cc.textContent="("+S.detail.chapTotal+" فصل)";
+  if(!S.detail.chapters.length){
+    body.innerHTML='<div class="empty"><div class="big">📭</div><h3>مفيش فصول باللغة دي</h3><p>جرّب «كل اللغات» أو الإنجليزي، وبعدين ترجم عربي من جوه القارئ بمفتاحك.</p></div>';
+  }else{
+    body.innerHTML='<div class="rows">'+S.detail.chapters.map(function(ch){
+      var a=ch.attributes;
+      var grp=(ch.relationships||[]).filter(function(r){return r.type==="scanlation_group"})[0];
+      var gname=grp&&grp.attributes?grp.attributes.name:"";
+      var ext=!a.pages&&a.externalUrl;
+      return '<div class="chap'+(S.readChapters[ch.id]?" read":"")+'"><button class="grow" data-chap="'+ch.id+'" style="text-align:start;padding:0;min-height:40px">'+
+        '<span class="ct">'+esc(chapterLabel(a))+(S.readChapters[ch.id]?" ✓":"")+(ext?" ↗":"")+'</span>'+
+        '<span class="cs" style="display:block">'+esc(gname)+(gname?" • ":"")+(ext?"رابط خارجي رسمي":a.pages+" صفحة")+" • "+ago(a.publishAt)+"</span></button>"+
+        '<span class="langtag '+(a.translatedLanguage==="ar"?"ar":"")+'">'+esc((a.translatedLanguage||"").toUpperCase())+"</span>"+
+        (ext?"":'<button class="mini" data-dl="'+ch.id+'" title="تنزيل CBZ" aria-label="تنزيل الفصل CBZ">⬇</button>')+"</div>";
+    }).join("")+"</div>";
+    $$("[data-chap]",body).forEach(function(b){b.onclick=function(){
+      var ch=S.detail.chapters.filter(function(c){return c.id===b.getAttribute("data-chap")})[0];
+      if(ch)openChapter(ch,1);
+    }});
+    $$("[data-dl]",body).forEach(function(b){b.onclick=function(){
+      var ch=S.detail.chapters.filter(function(c){return c.id===b.getAttribute("data-dl")})[0];
+      if(ch)downloadChapter(ch,pickTitle(S.detail.manga.attributes));
+    }});
+  }
+  var more=$("#chapMore");if(more)more.style.display=S.detail.chapOffset<S.detail.chapTotal?"":"none";
+}
+
+/* ---------- reader ---------- */
+function chapterPages(chapterId){
+  return api("/at-home/server/"+chapterId).then(function(res){
+    var files=S.settings.quality==="dataSaver"?res.chapter.dataSaver:res.chapter.data;
+    var folder=S.settings.quality==="dataSaver"?"data-saver":"data";
+    return files.map(function(f){return res.baseUrl+"/"+folder+"/"+res.chapter.hash+"/"+f});
+  });
+}
+function openChapter(ch,startPage){
+  if(!ch.attributes.pages&&ch.attributes.externalUrl){window.open(ch.attributes.externalUrl,"_blank","noopener");toast("الفصل ده رابط خارجي رسمي، اتفتح في تبويب جديد ↗");return}
+  var title=pickTitle(S.detail.manga.attributes);
+  toast("بنجهّز صفحات الفصل…");
+  chapterPages(ch.id).then(function(pages){
+    if(!pages.length){toast("الفصل ده مفيهوش صفحات متاحة");return}
+    var ordered=S.detail.chapters.filter(function(c){return c.attributes.pages>0}).slice().sort(function(x,y){return (parseFloat(x.attributes.chapter)||0)-(parseFloat(y.attributes.chapter)||0)});
+    startReader({
+      mangaId:S.detail.manga.id,title:title,cover:coverUrl(S.detail.manga,256),
+      chapterId:ch.id,label:chapterLabel(ch.attributes),pages:pages,blobs:null,
+      chapters:ordered,chapIdx:ordered.findIndex(function(c){return c.id===ch.id}),local:false
+    },startPage||1);
+  }).catch(function(e){toast("⚠️ معرفناش نفتح الفصل: "+e.message,5000)});
+}
+function startReader(r,startPage){
+  r.page=startPage||1;r.translations={};r.showTr=true;r.trFont=14;r.stopTr=false;
+  S.reader=r;
+  S.readChapters[r.chapterId]=true;
+  if(S.library[r.mangaId])S.library[r.mangaId].lastChapter=r.label;
+  $("#rTitle").textContent=r.title;
+  $("#rSub").textContent=r.label+" • "+r.pages.length+" صفحة";
+  var box=$("#pages");
+  box.className="bg-"+S.settings.bg+(S.settings.mode!=="scroll"?" paged":"");
+  box.innerHTML=r.pages.map(function(u,i){
+    return '<div class="pagewrap" data-page="'+(i+1)+'"><img '+(i<3?"":'loading="lazy" ')+'src="'+esc(u)+'" alt="صفحة '+(i+1)+'"><span class="pnum">'+(i+1)+" / "+r.pages.length+"</span></div>";
+  }).join("");
+  $("#pgSlider").max=r.pages.length;
+  $("#reader").classList.add("on");
+  document.body.style.overflow="hidden";
+  syncReaderSegs();updatePageUI();
+  if(S.settings.mode==="scroll"&&r.page>1){
+    setTimeout(function(){var el=$('[data-page="'+r.page+'"]',box);if(el)el.scrollIntoView()},350);
+  }
+  saveHistory();
+}
+function closeReader(){
+  if(S.reader)S.reader.stopTr=true;
+  $("#reader").classList.remove("on");
+  document.body.style.overflow="";
+  $("#panelTranslate").classList.remove("on");
+  $("#panelSettings").classList.remove("on");
+  if(S.view==="detail")renderChapters();
+  if(S.view==="library")renderLibrary();
+}
+$("#rClose").onclick=closeReader;
+function saveHistory(){
+  var r=S.reader;if(!r)return;
+  pushHistory({mangaId:r.mangaId,title:r.title,cover:r.cover,chapterId:r.chapterId,chapterLabel:r.label,page:r.page,pages:r.pages.length,at:new Date().toISOString(),local:r.local});
+}
+function updatePageUI(){
+  var r=S.reader;if(!r)return;
+  $("#pgLabel").textContent=r.page+" / "+r.pages.length;
+  $("#pgSlider").value=r.page;
+  if(S.settings.mode!=="scroll"){
+    $$("#pages .pagewrap").forEach(function(el,i){el.classList.toggle("cur",i===r.page-1)});
+  }
+}
+function goPage(n){
+  var r=S.reader;if(!r)return;
+  r.page=Math.min(r.pages.length,Math.max(1,n));
+  updatePageUI();saveHistory();
+  if(S.settings.mode==="scroll"){
+    var el=$('[data-page="'+r.page+'"]');
+    if(el)el.scrollIntoView({behavior:"smooth"});
+  }
+}
+$("#pgSlider").addEventListener("input",function(){goPage(+this.value)});
+var scrollTick=false;
+$("#pages").addEventListener("scroll",function(){
+  if(S.settings.mode!=="scroll"||scrollTick)return;
+  scrollTick=true;
+  requestAnimationFrame(function(){
+    scrollTick=false;
+    var box=$("#pages"),mid=box.scrollTop+box.clientHeight/2,best=1;
+    $$("#pages .pagewrap").forEach(function(el,i){if(el.offsetTop<=mid)best=i+1});
+    if(S.reader&&best!==S.reader.page){S.reader.page=best;updatePageUI();saveHistory()}
+  });
+});
+$("#pages").addEventListener("click",function(e){
+  if(S.settings.mode==="scroll")return;
+  var x=e.clientX/window.innerWidth, rtl=S.settings.mode==="paged-rtl";
+  if(x<0.33)goPage(S.reader.page+(rtl?1:-1));
+  else if(x>0.67)goPage(S.reader.page+(rtl?-1:1));
+});
+document.addEventListener("keydown",function(e){
+  if(!S.reader||!$("#reader").classList.contains("on"))return;
+  if(e.key==="Escape")closeReader();
+  if(S.settings.mode==="scroll")return;
+  var rtl=S.settings.mode==="paged-rtl";
+  if(e.key==="ArrowLeft")goPage(S.reader.page+(rtl?1:-1));
+  if(e.key==="ArrowRight")goPage(S.reader.page+(rtl?-1:1));
+});
+function siblingChapter(dir){
+  var r=S.reader;if(!r)return;
+  if(r.local){
+    var lm=S.localManga[r.mangaId];if(!lm)return;
+    var idx=lm.chapters.findIndex(function(c){return c.id===r.chapterId})+dir;
+    if(idx<0||idx>=lm.chapters.length){toast(dir>0?"ده آخر فصل":"ده أول فصل");return}
+    openLocalChapter(r.mangaId,lm.chapters[idx].id,1);return;
+  }
+  var i=r.chapIdx+dir;
+  if(i<0||i>=r.chapters.length){toast(dir>0?"ده آخر فصل متاح في القائمة":"ده أول فصل");return}
+  openChapter(r.chapters[i],1);
+}
+$("#rNextCh").onclick=function(){siblingChapter(1)};
+$("#rPrevCh").onclick=function(){siblingChapter(-1)};
+$("#rSettings").onclick=function(){$("#panelSettings").classList.toggle("on");$("#panelTranslate").classList.remove("on")};
+$("#rTranslate").onclick=function(){
+  $("#panelTranslate").classList.toggle("on");$("#panelSettings").classList.remove("on");
+  $("#trKeyWrap").style.display=S.gemKey?"none":"";
+};
+function syncReaderSegs(){
+  $$("#rMode button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-v")===S.settings.mode)});
+  $$("#rBg button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-v")===S.settings.bg)});
+}
+$$("#rMode button").forEach(function(b){b.onclick=function(){
+  S.settings.mode=b.getAttribute("data-v");syncSettingsSegs();syncReaderSegs();
+  var box=$("#pages");box.className="bg-"+S.settings.bg+(S.settings.mode!=="scroll"?" paged":"");
+  updatePageUI();if(S.settings.mode==="scroll")goPage(S.reader.page);
+}});
+$$("#rBg button").forEach(function(b){b.onclick=function(){
+  S.settings.bg=b.getAttribute("data-v");syncSettingsSegs();syncReaderSegs();
+  $("#pages").className="bg-"+S.settings.bg+(S.settings.mode!=="scroll"?" paged":"");
+}});
+
+/* ---------- download chapter CBZ ---------- */
+function saveBlob(blob,name){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+function zipPages(urls,blobs,onProg){
+  var zip=new JSZip(),done=0;
+  var jobs=urls.map(function(u,i){
+    var get=blobs&&blobs[i]?Promise.resolve(blobs[i]):fetch(u).then(function(r){if(!r.ok)throw new Error("صفحة "+(i+1)+" ردت "+r.status);return r.blob()});
+    return get.then(function(b){
+      var ext=(b.type.split("/")[1]||"jpg").replace("jpeg","jpg");
+      zip.file(String(i+1).padStart(3,"0")+"."+ext,b);
+      done++;if(onProg)onProg(done,urls.length);
+    });
+  });
+  return Promise.all(jobs).then(function(){return zip.generateAsync({type:"blob"})});
+}
+function downloadChapter(ch,title){
+  toast("بننزّل "+chapterLabel(ch.attributes)+"…");
+  chapterPages(ch.id).then(function(pages){
+    return zipPages(pages,null,function(d,t){if(d%5===0||d===t)toast("بننزّل الصفحات "+d+" / "+t)});
+  }).then(function(blob){
+    saveBlob(blob,(title+" - "+chapterLabel(ch.attributes)).replace(/[\\/:*?"<>|]/g,"")+".cbz");
+    toast("اتنزّل الفصل CBZ ✅");
+  }).catch(function(e){toast("⚠️ التنزيل وقف: "+e.message,6000)});
+}
+$("#rDownload").onclick=function(){
+  var r=S.reader;if(!r)return;
+  toast("بنجهّز ملف CBZ…");
+  zipPages(r.pages,r.blobs,function(d,t){if(d%5===0||d===t)toast("بنجهّز الصفحات "+d+" / "+t)})
+    .then(function(blob){saveBlob(blob,(r.title+" - "+r.label).replace(/[\\/:*?"<>|]/g,"")+".cbz");toast("اتنزّل الفصل CBZ ✅")})
+    .catch(function(e){toast("⚠️ التنزيل وقف: "+e.message,6000)});
+};
+
+/* ---------- Gemini translation (in place, over original text) ---------- */
+function currentKey(){
+  var k=($("#gemKey").value||$("#rGemKey").value||S.gemKey||"").trim();
+  S.gemKey=k;
+  S.gemModel=($("#gemModel").value||"gemini-2.5-flash").trim();
+  return k;
+}
+function geminiError(status,body){
+  var msg="";
+  try{var j=JSON.parse(body);msg=(j.error&&j.error.message)||""}catch(e){}
+  if(status===400&&/API key not valid/i.test(msg))return "المفتاح مش مقبول من Google (API key not valid). اتأكد إنك ناسخه كامل من غير مسافات، وإنك عامله من Google AI Studio.";
+  if(status===403)return "Google رفضت الطلب (403): "+(msg||"ممكن المفتاح مقيّد أو الخدمة مش مفعّلة عليه.");
+  if(status===429)return "وصلت لحد الاستخدام المجاني مؤقتًا (429). استنى دقيقة وجرّب تاني، أو قلّل سرعة ترجمة الفصل كله.";
+  if(status===404)return "الموديل «"+S.gemModel+"» مش موجود على مفتاحك (404). جرّب gemini-2.5-flash أو gemini-2.0-flash في «المزيد».";
+  return "Google ردت بخطأ "+status+(msg?": "+msg:"");
+}
+$("#testKey").onclick=function(){
+  var k=currentKey(),out=$("#keyResult");
+  if(!k){out.innerHTML='<div class="errbox">حط المفتاح الأول يا أحمد.</div>';return}
+  out.innerHTML='<p class="note">بنتأكد من المفتاح عند Google…</p>';
+  fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(S.gemModel),{
+    headers:{"x-goog-api-key":k}
+  }).then(function(r){return r.text().then(function(t){return{ok:r.ok,status:r.status,t:t}})})
+  .then(function(res){
+    if(res.ok)out.innerHTML='<div class="okbox">✅ المفتاح شغال والموديل «'+esc(S.gemModel)+'» متاح. افتح أي فصل ودوس 🌐 وترجم.</div>';
+    else out.innerHTML='<div class="errbox">⚠️ '+esc(geminiError(res.status,res.t))+"</div>";
+  }).catch(function(e){out.innerHTML='<div class="errbox">⚠️ معرفناش نوصل لـ Google: '+esc(e.message)+"</div>"});
+};
+function blobToBase64(blob){
+  return new Promise(function(resolve,reject){
+    var fr=new FileReader();
+    fr.onload=function(){resolve(String(fr.result).split(",")[1])};
+    fr.onerror=reject;fr.readAsDataURL(blob);
+  });
+}
+function pageBlob(i){
+  var r=S.reader;
+  if(r.blobs&&r.blobs[i])return Promise.resolve(r.blobs[i]);
+  return fetch(r.pages[i]).then(function(res){
+    if(!res.ok)throw new Error("معرفناش نجيب صورة الصفحة ("+res.status+")");
+    return res.blob();
+  });
+}
+var TR_PROMPT="You are a manga translator. Look at this manga/manhwa page image. Find every speech bubble, narration box, and readable text block. Translate each one into natural, simple Arabic (Modern Standard Arabic with a light Egyptian feel, suitable for manga dialogue). Keep names as transliterated Arabic. For sound effects, give a short Arabic equivalent or transliteration and mark sfx true.\n"+
+"Return ONLY a JSON array, no markdown, no explanation. Each item: {\"x\":left,\"y\":top,\"w\":width,\"h\":height,\"ar\":\"Arabic translation\",\"sfx\":false}\n"+
+"Coordinates are percentages (0-100) of the image width/height, tightly covering the original text area so the Arabic can be placed exactly over it. If there is no text, return [].";
+function translatePage(i){
+  var r=S.reader,k=currentKey();
+  if(!k)return Promise.reject(new Error("حط مفتاح Gemini الأول (في «المزيد» أو فوق هنا)."));
+  if(r.translations[i])return Promise.resolve(r.translations[i]);
+  return pageBlob(i).then(function(blob){
+    return blobToBase64(blob).then(function(b64){
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(S.gemModel)+":generateContent",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-goog-api-key":k},
+        body:JSON.stringify({
+          contents:[{parts:[{text:TR_PROMPT},{inline_data:{mime_type:blob.type||"image/jpeg",data:b64}}]}],
+          generationConfig:{temperature:0.2,response_mime_type:"application/json"}
+        })
+      });
+    });
+  }).then(function(res){
+    return res.text().then(function(t){
+      if(!res.ok)throw new Error(geminiError(res.status,t));
+      var j;try{j=JSON.parse(t)}catch(e){throw new Error("رد Google مش مفهوم، جرّب تاني.")}
+      var cand=j.candidates&&j.candidates[0];
+      var text=cand&&cand.content&&cand.content.parts?cand.content.parts.map(function(p){return p.text||""}).join(""):"";
+      if(!text)throw new Error("الموديل ما رجّعش ترجمة للصفحة دي (ممكن المحتوى اتحجب). جرّب صفحة تانية.");
+      var items;
+      try{items=JSON.parse(text.replace(/```json|```/g,"").trim())}
+      catch(e){var m=text.match(/\[[\s\S]*\]/);if(!m)throw new Error("معرفناش نقرأ الترجمة الراجعة، جرّب تاني.");items=JSON.parse(m[0])}
+      if(!Array.isArray(items))items=[];
+      items=items.filter(function(it){return it&&it.ar&&isFinite(it.x)&&isFinite(it.y)});
+      r.translations[i]=items;
+      renderBubbles(i);
+      return items;
+    });
+  });
+}
+function renderBubbles(i){
+  var r=S.reader;
+  var wrap=$('[data-page="'+(i+1)+'"]');if(!wrap)return;
+  $$(".bubble",wrap).forEach(function(b){b.remove()});
+  if(!r.showTr)return;
+  (r.translations[i]||[]).forEach(function(it){
+    var d=document.createElement("div");
+    d.className="bubble"+(it.sfx?" sfx":"");
+    var w=Math.max(8,Math.min(96,+it.w||20)),h=Math.max(4,Math.min(60,+it.h||8));
+    var x=Math.max(0,Math.min(100-w,+it.x||0)),y=Math.max(0,Math.min(100-h,+it.y||0));
+    d.style.cssText="left:"+x+"%;top:"+y+"%;width:"+w+"%;min-height:"+h+"%;font-size:"+r.trFont+"px";
+    d.textContent=it.ar;
+    wrap.appendChild(d);
+  });
+}
+function trStatus(msg){$("#trStatus").textContent=msg}
+$("#trPage").onclick=function(){
+  var r=S.reader,i=r.page-1;
+  trStatus("بنترجم صفحة "+r.page+"…");
+  this.disabled=true;
+  var btn=this;
+  translatePage(i).then(function(items){
+    trStatus(items.length?"✅ اترجمت الصفحة — "+items.length+" فقاعة كلام.":"الصفحة دي مفيهاش كلام يترجم.");
+  }).catch(function(e){trStatus("⚠️ "+e.message)}).then(function(){btn.disabled=false});
+};
+$("#trAll").onclick=function(){
+  var r=S.reader;r.stopTr=false;
+  $("#trStop").style.display="";$("#trProgWrap").style.display="";
+  var total=r.pages.length,done=0,failed=0;
+  function step(i){
+    if(r.stopTr||i>=total){
+      $("#trStop").style.display="none";
+      trStatus(r.stopTr?"وقّفنا الترجمة عند صفحة "+done+".":"✅ خلصت ترجمة الفصل: "+done+" صفحة"+(failed?"، و"+failed+" صفحة فشلت (جرّبها لوحدها)":"")+".");
+      return;
+    }
+    trStatus("بنترجم صفحة "+(i+1)+" من "+total+"…");
+    translatePage(i).then(function(){done++}).catch(function(e){
+      failed++;
+      if(/المفتاح|حد الاستخدام/.test(e.message)){trStatus("⚠️ "+e.message);r.stopTr=true}
+    }).then(function(){
+      $("#trProg").style.width=Math.round((i+1)/total*100)+"%";
+      setTimeout(function(){step(i+1)},350);
+    });
+  }
+  step(0);
+};
+$("#trStop").onclick=function(){if(S.reader)S.reader.stopTr=true};
+$("#trToggle").onclick=function(){
+  var r=S.reader;r.showTr=!r.showTr;
+  this.textContent=r.showTr?"إخفاء الترجمة":"إظهار الترجمة";
+  r.pages.forEach(function(_,i){renderBubbles(i)});
+};
+$("#trFont").addEventListener("input",function(){
+  $("#trFontVal").textContent=this.value;
+  if(S.reader){S.reader.trFont=+this.value;S.reader.pages.forEach(function(_,i){renderBubbles(i)})}
+});
+
+/* ---------- local files (CBZ / ZIP / images) ---------- */
+$("#importLocal").onclick=function(){$("#localFiles").click()};
+$("#localFiles").addEventListener("change",function(){
+  var files=Array.prototype.slice.call(this.files||[]);
+  this.value="";
+  if(!files.length)return;
+  toast("بنفتح ملفاتك…");
+  var archives=files.filter(function(f){return /\.(cbz|zip)$/i.test(f.name)});
+  var images=files.filter(function(f){return /^image\//.test(f.type)});
+  var jobs=[];
+  archives.forEach(function(f){
+    jobs.push(JSZip.loadAsync(f).then(function(zip){
+      var names=Object.keys(zip.files).filter(function(n){
+        return !zip.files[n].dir&&/\.(jpe?g|png|webp|gif)$/i.test(n)&&n.indexOf("__MACOSX")<0;
+      }).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})});
+      return Promise.all(names.map(function(n){
+        return zip.files[n].async("blob").then(function(b){
+          var ext=(n.split(".").pop()||"jpg").toLowerCase();
+          var type=ext==="png"?"image/png":ext==="webp"?"image/webp":ext==="gif"?"image/gif":"image/jpeg";
+          return new Blob([b],{type:type});
+        });
+      })).then(function(blobs){return{title:f.name.replace(/\.(cbz|zip)$/i,""),blobs:blobs}});
+    }));
+  });
+  if(images.length){
+    images.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true})});
+    jobs.push(Promise.resolve({title:"فصل من صوري ("+images.length+" صفحة)",blobs:images}));
+  }
+  if(!jobs.length){toast("اختار ملف CBZ أو ZIP أو صور");return}
+  Promise.all(jobs).then(function(groups){
+    var id="local-"+Date.now();
+    var chapters=groups.filter(function(g){return g.blobs.length}).map(function(g,i){
+      return{id:id+"-ch"+i,label:g.title,pages:g.blobs.map(function(b){return URL.createObjectURL(b)}),blobs:g.blobs};
+    });
+    if(!chapters.length){toast("ملقيناش صور صفحات جوه الملف");return}
+    var title=chapters.length===1?chapters[0].label:"ملفاتي المحلية";
+    S.localManga[id]={id:id,title:title,cover:chapters[0].pages[0],chapters:chapters};
+    S.library[id]={id:id,title:title,cover:chapters[0].pages[0],cat:"بقرأ",source:"محلي",addedAt:Date.now(),lastChapter:""};
+    toast("اتضاف للمكتبة ✅");
+    openLocalDetail(id);
+  }).catch(function(e){toast("⚠️ معرفناش نفتح الملف: "+e.message,6000)});
+});
+function openLocalDetail(id){
+  if(S.view!=="detail")S.prevView=S.view;
+  show("detail");
+  var lm=S.localManga[id];
+  S.detail={manga:null,chapters:[]};
+  $("#detailBody").innerHTML=
+    '<div class="detail-head"><div class="cov"><img src="'+esc(lm.cover)+'" alt="غلاف '+esc(lm.title)+'"></div>'+
+    '<div style="flex:1;min-width:0"><h2>'+esc(lm.title)+'</h2><div class="meta">المصدر: ملفاتي المحلية<br>'+lm.chapters.length+' فصل</div></div></div>'+
+    '<h2 class="sec-title">📑 الفصول</h2><div class="rows">'+
+    lm.chapters.map(function(c){
+      return '<button class="chap" data-lchap="'+c.id+'"><span class="grow"><span class="ct">'+esc(c.label)+'</span><span class="cs" style="display:block">'+c.pages.length+' صفحة</span></span><span>▶</span></button>';
+    }).join("")+"</div>";
+  $$("[data-lchap]").forEach(function(b){b.onclick=function(){openLocalChapter(id,b.getAttribute("data-lchap"),1)}});
+  return Promise.resolve();
+}
+function openLocalChapter(mangaId,chapterId,startPage){
+  var lm=S.localManga[mangaId];
+  if(!lm){toast("الملف المحلي ده مش موجود في الجلسة دي — استورده تاني من «المزيد»");return}
+  var ch=lm.chapters.filter(function(c){return c.id===chapterId})[0];
+  if(!ch)return;
+  startReader({
+    mangaId:mangaId,title:lm.title,cover:lm.cover,chapterId:ch.id,label:ch.label,
+    pages:ch.pages,blobs:ch.blobs,chapters:[],chapIdx:0,local:true
+  },startPage||1);
+}
+
+/* ---------- settings ---------- */
+function segBind(id,key,after){
+  $$("#"+id+" button").forEach(function(b){b.onclick=function(){
+    S.settings[key]=b.getAttribute("data-v");syncSettingsSegs();syncReaderSegs();
+    if(after)after();
+  }});
+}
+function syncSettingsSegs(){
+  [["setMode","mode"],["setBg","bg"],["setQuality","quality"],["setLangs","langs"],["setRating","rating"]].forEach(function(pair){
+    $$("#"+pair[0]+" button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-v")===S.settings[pair[1]])});
+  });
+}
+segBind("setMode","mode");segBind("setBg","bg");segBind("setQuality","quality");
+segBind("setLangs","langs",function(){S.updates.loaded=false;S.updates.items=[];toast("اتغيّرت لغات الفصول")});
+segBind("setRating","rating",function(){loadBrowse(true);toast("اتغيّر تصنيف المحتوى")});
+
+/* ---------- backup / index.html download ---------- */
+$("#exportBtn").onclick=function(){
+  var data={app:"qari-manga",version:1,exportedAt:new Date().toISOString(),
+    library:Object.values(S.library).filter(function(m){return m.source!=="محلي"}),
+    history:S.history.filter(function(h){return !h.local}),
+    readChapters:Object.keys(S.readChapters),settings:S.settings};
+  saveBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"qari-manga-backup.json");
+  toast("اتنزّلت النسخة الاحتياطية 💾");
+};
+$("#importBtn").onclick=function(){$("#backupFile").click()};
+$("#backupFile").addEventListener("change",function(){
+  var f=this.files[0];this.value="";if(!f)return;
+  f.text().then(function(t){
+    var d=JSON.parse(t);
+    (d.library||[]).forEach(function(m){S.library[m.id]=m});
+    S.history=(d.history||[]).concat(S.history).slice(0,60);
+    (d.readChapters||[]).forEach(function(id){S.readChapters[id]=true});
+    if(d.settings)Object.assign(S.settings,d.settings);
+    syncSettingsSegs();renderLibrary();
+    toast("اتستوردت النسخة: "+(d.library||[]).length+" عمل في المكتبة ✅");
+    show("library");
+  }).catch(function(){toast("⚠️ الملف ده مش نسخة احتياطية سليمة")});
+});
+$("#dlIndex").onclick=function(){
+  var clone=document.documentElement.cloneNode(true);
+  ["#pages","#browseBody","#updBody","#detailBody","#libBody","#histBody","#keyResult"].forEach(function(sel){
+    var el=clone.querySelector(sel);if(el)el.innerHTML="";
+  });
+  clone.querySelectorAll('input[type="password"]').forEach(function(inp){inp.removeAttribute("value")});
+  var reader=clone.querySelector("#reader");if(reader)reader.classList.remove("on");
+  var html="<!doctype html>\n"+clone.outerHTML;
+  saveBlob(new Blob([html],{type:"text/html"}),"index.html");
+  toast("اتنزّل index.html — ارفعه على GitHub زي الخطوات اللي فوق 🐙",5000);
+};
+
+/* ---------- init ---------- */
+renderSources();
+renderBrowseChips();
+syncSettingsSegs();
+renderLibrary();
+</script>
+</body>
+</html>
