@@ -354,7 +354,7 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
     <div class="steps">
       <div class="step"><div class="n">١</div><div><b>ارفع الفصل</b><span>CBZ أو ZIP أو صور JPG وPNG وWEBP، صفحة واحدة أو فصل كامل.</span></div></div>
       <div class="step"><div class="n">٢</div><div><b>اختار المحرك وحط مفتاحك</b><span>Gemini أو Groq من زر المفتاح فوق، واختبر المفتاح قبل ما تبدأ.</span></div></div>
-      <div class="step"><div class="n">٣</div><div><b>ترجم وصدّر</b><span>صفحة واحدة أو الفصل كله، عدّل أي فقاعة بإيدك، وصدّر CBZ أو PDF.</span></div></div>
+      <div class="step"><div class="n">٣</div><div><b>ترجم وصدّر</b><span>اضغط «ترجم الفصل كله» مرة واحدة وهو يكمّل للنهاية لوحده، عدّل أي فقاعة بإيدك، وصدّر CBZ أو PDF.</span></div></div>
     </div>
   </section>
 
@@ -395,8 +395,8 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
           </p>
           <div class="big-actions">
             <button class="btn primary" id="translatePageBtn" type="button">✦ ترجم الصفحة دي</button>
-            <button class="btn dark" id="translateAllBtn" type="button">ترجم الفصل كله</button>
-            <button class="btn danger" id="cancelBtn" type="button" hidden>وقّف الترجمة</button>
+            <button class="btn dark" id="translateAllBtn" type="button">ترجم الفصل كله بضغطة واحدة</button>
+            <button class="btn danger" id="cancelBtn" type="button" hidden>وقّف الترجمة (تقدر تكمّل بعدين)</button>
           </div>
           <label class="check">
             <input type="checkbox" id="redoAll">
@@ -405,6 +405,9 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
           <div class="progress" id="progress"><div id="progressBar"></div></div>
           <div class="status-line" id="translateStatus" role="status"></div>
           <ul id="log"></ul>
+          <div class="row" style="margin-top:8px">
+            <button class="btn small ghost" id="copyErrorBtn" type="button" hidden>انسخ تفاصيل الخطأ</button>
+          </div>
         </section>
 
         <section class="card" aria-label="تعديل الفقاعات">
@@ -438,7 +441,7 @@ var uid = 1;
 var state = {
   pages: [], cur: 0, sel: null, showAr: true, drawMode: false,
   busy: false, cancel: false, abort: null, chapterName: "chapter",
-  engine: "gemini"
+  engine: "gemini", groqWindow: [], lastErrorDetail: ""
 };
 var IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 
@@ -504,10 +507,11 @@ function setEngine(engine){
   $("settingsBtnLabel").textContent = "مفتاح " + engineName();
   $("testKeyBtn").textContent = "اختبر مفتاح " + engineName();
   $("engineNote").textContent = groq
-    ? "Groq مشهور بسرعته العالية وخطته المجانية من غير كارت. الموديل الافتراضي qwen/qwen3.8-27b بيقرأ الصفحة ويكتشف الفقاعات ويترجمها زي Gemini بالظبط."
+    ? "Groq مشهور بسرعته العالية وخطته المجانية من غير كارت، بس حدّها حوالي 7000 توكن إدخال في الدقيقة. عشان كده ترجمة الفصل كله بتمشي بإيقاع تلقائي يناسب الحد ده: بيبعت الصفحات على مهله، ولو الحد وقّفه بيستنى ويكمّل لوحده من نفس الصفحة، فسيب الصفحة مفتوحة لحد ما يخلص."
     : "Gemini بيقرأ الصفحة ويكتشف الفقاعات ويترجمها بمفتاحك من Google AI Studio.";
-  $("translateDesc").textContent = engineName() +
-    " بيقرأ الصفحة كلها، يكتشف الفقاعات ويترجمها، والعربي بيتركّب مكان الأصلي. جرّب صفحة واحدة الأول قبل الفصل كله.";
+  $("translateDesc").textContent = groq
+    ? "Groq بيقرأ الصفحة كلها ويترجمها والعربي بيتركّب مكان الأصلي. اضغط «ترجم الفصل كله» مرة واحدة وهو يمشي بإيقاع يناسب حد الخطة المجانية، يستنى ويكمّل لوحده لو الحد وقّفه، ويتخطى الصفحات المترجمة لو وقّفته وكمّلت بعدين."
+    : "Gemini بيقرأ الصفحة كلها، يكتشف الفقاعات ويترجمها، والعربي بيتركّب مكان الأصلي. اضغط «ترجم الفصل كله» مرة واحدة وهو يكمّل للنهاية ويتخطى الصفحات المترجمة.";
   setStatus("keyStatus", "");
   $("diag").style.display = "none";
   $("copyDiagBtn").hidden = true;
@@ -688,6 +692,9 @@ function render(){
   $("exportMeta").textContent = done === state.pages.length
     ? "كل الصفحات مترجمة، والتصدير هيطلع بالعربي راكب مكان الأصلي."
     : "اترجم " + done + " من " + state.pages.length + " صفحة. اللي لسه مترجمش هيتصدّر زي ما هو.";
+  $("translateAllBtn").textContent = (done > 0 && done < state.pages.length)
+    ? "كمّل ترجمة الفصل كله (هيتخطى المترجم)"
+    : "ترجم الفصل كله بضغطة واحدة";
   $("pageCount").textContent = "صفحة " + (state.cur+1) + " من " + state.pages.length;
   $("prevBtn").disabled = state.cur === 0;
   $("nextBtn").disabled = state.cur >= state.pages.length - 1;
@@ -1034,11 +1041,23 @@ function setDrawMode(on){
 /* ---------------- translation engines: Gemini + Groq ---------------- */
 /* one shared prompt for both engines: detect every bubble, box it in
    0-1000 coordinates, translate to Egyptian Arabic, reply JSON only */
-function translationPrompt(){
+function translationPrompt(short){
   var dialect = $("dialect").value === "fusha"
     ? "simple, clear Modern Standard Arabic (فصحى بسيطة)"
     : "natural Egyptian Arabic dialect (عربي مصري طبيعي زي ما الناس بتتكلم), keeping the tone, jokes and emotion of the original";
   var glossary = $("glossary").value.trim();
+  if (short){
+    /* Groq's free tier counts input tokens per minute, so its prompt is
+       compact; every instruction that affects box accuracy stays */
+    return [
+      "You are a manga/manhwa translator. In this page image find EVERY speech/thought bubble, narration box and caption with readable dialogue. Skip sound-effect artwork, watermarks, page numbers, credits, logos.",
+      "Per bubble return x_min,y_min,x_max,y_max = box of the WHOLE bubble (not just letters), integers 0-1000 relative to image width/height; original = exact text inside; translation = natural translation into " + dialect + " (meaning, not word by word; keep names consistent); fill = bubble background colour #rrggbb (usually #ffffff).",
+      "Order: reading order, top to bottom (right to left for manga, left to right for manhwa/webtoon).",
+      glossary ? "Fixed name translations:\n" + glossary : "",
+      'JSON only, exactly: {"bubbles":[{"x_min":0,"y_min":0,"x_max":0,"y_max":0,"original":"","translation":"","fill":"#ffffff"}]}',
+      'No dialogue: {"bubbles":[]}.'
+    ].filter(Boolean).join("\n");
+  }
   return [
     "You are a professional manga/manhwa/comic translator. Look at this page image.",
     "Find EVERY speech bubble, thought bubble, narration box and caption that contains readable dialogue or narration text.",
@@ -1054,10 +1073,15 @@ function translationPrompt(){
     'If there is no dialogue text, reply {"bubbles":[]}.'
   ].filter(Boolean).join("\n");
 }
-function sliceBase64(p, y0, y1){
-  /* keep the upload small so it survives a slow phone connection:
-     ~1080px wide at q0.78 first, and if that is still heavy (busy
-     colour page) redo it narrower and more compressed */
+function sliceBase64Info(p, y0, y1, opts){
+  /* keep the upload small so it survives a slow phone connection.
+     Groq gets a narrower image (opts): its free tier charges input
+     tokens per minute and vision tokens scale with image pixels,
+     so ~832px wide roughly halves the tokens per page while the
+     0-1000 box coordinates stay just as accurate */
+  opts = opts || {};
+  var steps = opts.steps || [[1080,0.78],[896,0.66],[768,0.58]];
+  var cap = opts.cap || 1100000;
   function encode(maxW, quality){
     var scale = Math.min(1, maxW / p.w);
     var c = document.createElement("canvas");
@@ -1066,12 +1090,15 @@ function sliceBase64(p, y0, y1){
     var x = c.getContext("2d");
     x.fillStyle = "#ffffff"; x.fillRect(0,0,c.width,c.height);
     x.drawImage(p.img, 0, y0, p.w, y1-y0, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", quality).split(",")[1];
+    return {data: c.toDataURL("image/jpeg", quality).split(",")[1], w: c.width, h: c.height};
   }
-  var data = encode(1080, 0.78);
-  if (data.length > 1100000) data = encode(896, 0.66);
-  if (data.length > 1100000) data = encode(768, 0.58);
-  return data;
+  var out = encode(steps[0][0], steps[0][1]);
+  for (var i=1;i<steps.length && out.data.length > cap;i++)
+    out = encode(steps[i][0], steps[i][1]);
+  return out;
+}
+function sliceBase64(p, y0, y1){
+  return sliceBase64Info(p, y0, y1).data;
 }
 function pageSlices(p){
   var ratio = p.h / p.w;
@@ -1083,6 +1110,37 @@ function pageSlices(p){
     y += sliceH - overlap;
   }
   return out;
+}
+/* provider messages can be huge (org ids, billing URLs); the user sees a
+   short version, the full text stays on err.detail behind a copy button */
+function shortProviderMsg(msg){
+  var s = String(msg || "")
+    .replace(/org_[a-z0-9]+/gi, "…")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\s+/g, " ").trim();
+  return s.length > 240 ? s.slice(0, 240) + "…" : s;
+}
+/* how long the provider itself says to wait: "try again in 18.16s",
+   "try again in 2m59.5s", or a Retry-After header value */
+function parseRetryWaitSec(msg, headerVal){
+  if (headerVal){
+    var hv = Number(headerVal);
+    if (isFinite(hv) && hv > 0) return hv;
+    var when = Date.parse(headerVal);
+    if (isFinite(when)) return Math.max(0, (when - Date.now())/1000);
+  }
+  var m = /(?:try again|retry) in (?:(\d+(?:\.\d+)?)m)?\s*([\d.]+)s/i.exec(String(msg || ""));
+  if (m) return (m[1] ? Number(m[1])*60 : 0) + Number(m[2]);
+  m = /retry[- ]?after[:\s]+([\d.]+)/i.exec(String(msg || ""));
+  if (m) return Number(m[1]);
+  return 0;
+}
+function isDailyLimit(msg){
+  return /per day|tokens per day|requests per day|\bTPD\b|\bRPD\b|daily/i.test(String(msg || ""));
+}
+function rateLimitSummary(msg){
+  var m = /Limit ([\d,]+), Used ([\d,]+), Requested ([\d,]+)/i.exec(String(msg || ""));
+  return m ? " (الحد " + m[1] + " توكن في الدقيقة، المستعمل " + m[2] + "، والصفحة دي محتاجة " + m[3] + ")" : "";
 }
 function friendlyGoogleError(status, gErr){
   var msg = (gErr && gErr.message) || "";
@@ -1100,12 +1158,14 @@ function friendlyGoogleError(status, gErr){
     head = "المفتاح مرفوض أو مقيّد (" + status + "). ممكن يكون مقيّد بموقع أو خدمة معينة، أو خدمة Gemini مش مفعّلة عليه. ده مش معناه بالضرورة إن المفتاح غلط.";
   else if (status === 404)
     head = "الموديل «" + getModel() + "» مش موجود أو مش متاح لمفتاحك (404). جرّب موديل تاني من الإعدادات زي gemini-2.5-flash.";
+  else if (status === 429 && isDailyLimit(msg))
+    head = "حد Gemini اليومي خلص (429). جرّب بكرة، أو بدّل المحرك لـ Groq من الإعدادات.";
   else if (status === 429)
-    head = "حصّة Gemini خلصت أو الطلبات كتير بسرعة (429). استنى شوية وجرّب تاني.";
+    head = "حصّة Gemini وقّفتنا مؤقتًا (429): طلبات كتير بسرعة. الموقع بيستنى ويكمّل لوحده.";
   else if (status >= 500)
     head = "Google عنده مشكلة مؤقتة (" + status + "). جرّب تاني بعد شوية.";
   else head = "Google رجّع خطأ (" + status + (code ? " " + code : "") + ").";
-  return head + (msg ? "\nنص رسالة Google: " + msg : "");
+  return head + (msg && status !== 429 ? "\nنص رسالة Google: " + shortProviderMsg(msg) : "");
 }
 function keyTypeLabel(key){
   if (key.indexOf("AQ.") === 0) return "AQ. (مفتاح جديد)";
@@ -1144,6 +1204,10 @@ function geminiFetch(path, options, timeoutMs){
           err.httpStatus = res.status;
           err.google = gErr;
           err.kind = "http";
+          err.detail = "Gemini HTTP " + res.status + "\n" + ((gErr && gErr.message) || text.slice(0,1000));
+          err.retryWaitSec = parseRetryWaitSec(gErr && gErr.message,
+            res.headers && res.headers.get ? res.headers.get("retry-after") : null);
+          err.dailyLimit = res.status === 429 && isDailyLimit(gErr && gErr.message);
           throw err;
         }
         return json;
@@ -1192,6 +1256,84 @@ function withRetry(makeRequest, onRetry){
 }
 function geminiFetchRetry(path, options, timeoutMs, onRetry){
   return withRetry(function(){ return geminiFetch(path, options, timeoutMs); }, onRetry);
+}
+function cancelErr(){
+  var e = new Error("اتوقفت الترجمة بناءً على طلبك.");
+  e.kind = "cancel";
+  return e;
+}
+/* visible countdown while we wait out a rate limit; onWait(secondsLeft,
+   reason) lets the caller render it with its own progress context.
+   The user can stop at any moment and resume later. */
+function waitWithCountdown(seconds, onWait, reason){
+  var end = Date.now() + Math.max(0, seconds) * 1000;
+  function tick(){
+    if (state.cancel) throw cancelErr();
+    var left = Math.ceil((end - Date.now())/1000);
+    if (left <= 0) return Promise.resolve();
+    if (onWait) onWait(left, reason);
+    return sleep(Math.min(1000, Math.max(50, end - Date.now()))).then(tick);
+  }
+  return tick();
+}
+/* on 429: wait exactly as long as the provider asked (message or
+   Retry-After), then retry the SAME request, several times, instead of
+   failing the page/chapter. A daily-quota 429 (or an absurd wait) is
+   not retried: waiting would not help. */
+function withRateLimitRetry(makeRequest, onWait){
+  var backoff = [20, 30, 45, 60, 60];
+  function attempt(n){
+    return Promise.resolve().then(function(){ return makeRequest(n); }).catch(function(err){
+      if (state.cancel || !err || err.httpStatus !== 429 || err.dailyLimit || n >= backoff.length)
+        throw err;
+      var wait = err.retryWaitSec > 0 ? err.retryWaitSec + 2 : backoff[n];
+      if (wait > 240) throw err;
+      wait = clamp(Math.ceil(wait), 3, 240);
+      return waitWithCountdown(wait, onWait, "rate").then(function(){
+        if (state.cancel) throw cancelErr();
+        return attempt(n+1);
+      });
+    });
+  }
+  return attempt(0);
+}
+/* Groq free tier: ~7000 input tokens/minute. Track the estimated input
+   tokens of our requests in a rolling 60s window and, before sending,
+   wait until the next page fits under a safe budget. The first pages go
+   immediately; later pages space themselves out automatically. */
+var GROQ_TOKEN_BUDGET = 6300;
+function groqEstimateTokens(imgW, imgH){
+  /* calibrated from a real 429: a 1080px-wide page cost ~2342 input
+     tokens including the old long prompt; vision tokens scale with
+     pixels, plus a buffer for the compact prompt and overhead */
+  return 250 + Math.round((imgW * imgH) / 800);
+}
+function groqRecordTokens(est){
+  state.groqWindow.push({t: Date.now(), tokens: est});
+}
+function groqPace(est, onWait){
+  function check(){
+    if (state.cancel) throw cancelErr();
+    var now = Date.now();
+    state.groqWindow = state.groqWindow.filter(function(e){ return now - e.t < 60000; });
+    var used = state.groqWindow.reduce(function(s,e){ return s + e.tokens; }, 0);
+    if (used + est <= GROQ_TOKEN_BUDGET){
+      groqRecordTokens(est);
+      return Promise.resolve();
+    }
+    /* wait until enough of the oldest requests fall out of the window */
+    var sorted = state.groqWindow.slice().sort(function(a,b){ return a.t - b.t; });
+    var freed = 0, waitMs = 60000;
+    for (var i=0;i<sorted.length;i++){
+      freed += sorted[i].tokens;
+      if (used - freed + est <= GROQ_TOKEN_BUDGET){
+        waitMs = sorted[i].t + 60000 - now;
+        break;
+      }
+    }
+    return waitWithCountdown(Math.ceil(waitMs/1000) + 1, onWait, "pace").then(check);
+  }
+  return check();
 }
 function parseBubblesJson(text, provider){
   provider = provider || engineName();
@@ -1243,7 +1385,7 @@ function dedupe(bubbles){
   });
   return out;
 }
-function translatePageWithGemini(p, onSlice, onRetry){
+function translatePageWithGemini(p, onSlice, onRetry, onWait){
   var slices = pageSlices(p);
   var found = [];
   var chain = Promise.resolve();
@@ -1261,10 +1403,13 @@ function translatePageWithGemini(p, onSlice, onRetry){
         ]}],
         generationConfig: genCfg
       };
-      /* a page image on a phone connection gets a full 3 minutes,
-         plus one automatic retry if the connection drops or stalls */
-      return geminiFetchRetry("models/" + encodeURIComponent(getModel()) + ":generateContent",
-        {method:"POST", body: JSON.stringify(body)}, 180000, onRetry)
+      /* a page image on a phone connection gets a full 3 minutes, plus
+         one automatic retry if the connection drops, and on 429 it
+         waits as long as Google asks and retries the same slice */
+      return withRateLimitRetry(function(){
+        return geminiFetchRetry("models/" + encodeURIComponent(getModel()) + ":generateContent",
+          {method:"POST", body: JSON.stringify(body)}, 180000, onRetry);
+      }, onWait)
       .then(function(json){
         if (json && json.promptFeedback && json.promptFeedback.blockReason)
           throw new Error("Gemini رفض يترجم الصفحة دي (" + json.promptFeedback.blockReason + "). جرّب صفحة تانية، أو ترجم فقاعاتها يدويًا بالترجمة المجانية.");
@@ -1295,14 +1440,16 @@ function friendlyGroqError(status, gErr){
     head = "الموديل «" + getGroqModel() + "» مش موجود عند Groq أو مش متاح لمفتاحك (404). انسخ اسم موديل بيقرأ صور من حسابك في Groq وحطه في خانة الموديل.";
   else if (status === 413)
     head = "Groq قال إن الطلب كبير زيادة (413). جرّب صفحة أصغر أو صفحة واحدة بدل فصل كامل.";
+  else if (status === 429 && isDailyLimit(msg))
+    head = "حد Groq اليومي خلص (429). جرّب بكرة، أو بدّل المحرك لـ Gemini من الإعدادات.";
   else if (status === 429)
-    head = "حصّة Groq المجانية وقّفتنا مؤقتًا (429): طلبات كتير بسرعة أو حد اليوم خلص. استنى شوية وجرّب تاني.";
+    head = "حد Groq المجاني للدقيقة اتملى (429)" + rateLimitSummary(msg) + ". الموقع بيستنى ويكمّل لوحده، سيب الصفحة مفتوحة.";
   else if (status === 400)
     head = "Groq رفض الطلب (400). غالبًا اسم الموديل أو صيغة الطلب فيها مشكلة، أو الموديل ده مش بيقرأ صور.";
   else if (status >= 500)
     head = "Groq عنده مشكلة مؤقتة (" + status + "). جرّب تاني بعد شوية.";
   else head = "Groq رجّع خطأ (" + status + ").";
-  return head + (msg ? "\nنص رسالة Groq: " + msg : "");
+  return head + (msg && status !== 429 ? "\nنص رسالة Groq: " + shortProviderMsg(msg) : "");
 }
 function groqKeyTypeLabel(key){
   if (key.indexOf("gsk_") === 0) return "gsk_ (مفتاح Groq)";
@@ -1333,6 +1480,10 @@ function groqFetch(body, timeoutMs){
           err.httpStatus = res.status;
           err.groq = gErr;
           err.kind = "http";
+          err.detail = "Groq HTTP " + res.status + "\n" + ((gErr && gErr.message) || text.slice(0,1000));
+          err.retryWaitSec = parseRetryWaitSec(gErr && gErr.message,
+            res.headers && res.headers.get ? res.headers.get("retry-after") : null);
+          err.dailyLimit = res.status === 429 && isDailyLimit(gErr && gErr.message);
           throw err;
         }
         return json;
@@ -1372,14 +1523,20 @@ function groqMessageText(json){
     throw new Error("رد Groq اتقطع قبل ما يكمّل. جرّب الصفحة تاني.");
   return content || "";
 }
-function translatePageWithGroq(p, onSlice, onRetry){
+function translatePageWithGroq(p, onSlice, onRetry, onWait){
   var slices = pageSlices(p);
   var found = [];
   var chain = Promise.resolve();
   slices.forEach(function(slice, i){
     chain = chain.then(function(){
-      if (state.cancel) throw new Error("اتوقفت الترجمة بناءً على طلبك.");
+      if (state.cancel) throw cancelErr();
       if (onSlice) onSlice(i+1, slices.length);
+      /* smaller image + compact prompt for Groq only: fewer input
+         tokens per page, so more pages fit in the free minute */
+      var img = sliceBase64Info(p, slice.y0, slice.y1, {
+        steps: [[832,0.72],[704,0.62],[640,0.55]], cap: 750000
+      });
+      var est = groqEstimateTokens(img.w, img.h);
       var body = {
         model: getGroqModel(),
         temperature: 0.2,
@@ -1387,16 +1544,25 @@ function translatePageWithGroq(p, onSlice, onRetry){
         messages: [{
           role: "user",
           content: [
-            {type: "text", text: translationPrompt()},
+            {type: "text", text: translationPrompt(true)},
             {type: "image_url", image_url: {
-              url: "data:image/jpeg;base64," + sliceBase64(p, slice.y0, slice.y1)
+              url: "data:image/jpeg;base64," + img.data
             }}
           ]
         }]
       };
-      /* same generous 3-minute timeout as Gemini, plus one automatic
-         retry if the connection drops or stalls */
-      return groqFetchRetry(body, 180000, onRetry)
+      /* pace requests under the free per-minute token budget, wait out
+         any 429 for exactly as long as Groq asks and retry the same
+         slice, plus the usual 3-minute timeout and connection retry */
+      return withRateLimitRetry(function(attemptNo){
+        var gate = attemptNo === 0
+          ? groqPace(est, onWait)
+          : Promise.resolve(groqRecordTokens(est));
+        return gate.then(function(){
+          if (state.cancel) throw cancelErr();
+          return groqFetchRetry(body, 180000, onRetry);
+        });
+      }, onWait)
       .then(function(json){
         parseBubblesJson(groqMessageText(json), "Groq").forEach(function(raw){
           var b = normalizeBubble(raw, p, slice);
@@ -1407,10 +1573,26 @@ function translatePageWithGroq(p, onSlice, onRetry){
   });
   return chain.then(function(){ return dedupe(found); });
 }
-function translatePageAuto(p, onSlice, onRetry){
+function translatePageAuto(p, onSlice, onRetry, onWait){
   return getEngine() === "groq"
-    ? translatePageWithGroq(p, onSlice, onRetry)
-    : translatePageWithGemini(p, onSlice, onRetry);
+    ? translatePageWithGroq(p, onSlice, onRetry, onWait)
+    : translatePageWithGemini(p, onSlice, onRetry, onWait);
+}
+/* countdown text shared by single-page and whole-chapter translation */
+function waitText(seconds, reason){
+  return reason === "pace"
+    ? "مستني حد " + engineName() + " المجاني يهدى عشان منعدّيش حد الدقيقة… هرجع أكمل لوحدي بعد " + seconds + " ثانية، سيب الصفحة مفتوحة."
+    : engineName() + " وقّفنا مؤقتًا عشان حد الدقيقة اتملى… هرجع أكمل نفس الصفحة لوحدي بعد " + seconds + " ثانية، سيب الصفحة مفتوحة.";
+}
+function setLastError(err){
+  state.lastErrorDetail = (err && (err.detail || err.message)) || "";
+  $("copyErrorBtn").hidden = !state.lastErrorDetail;
+}
+function fmtDuration(sec){
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 60) return sec + " ثانية";
+  var m = Math.floor(sec/60), s = sec % 60;
+  return m + " دقيقة" + (s >= 20 ? " ونص تقريبًا" : "");
 }
 function requireKey(){
   if (currentKey().length > 10) return true;
@@ -1426,6 +1608,7 @@ function setBusy(on){
   state.busy = on;
   $("translatePageBtn").disabled = on;
   $("translateAllBtn").disabled = on;
+  $("testKeyBtn").disabled = on;
   $("cancelBtn").hidden = !on;
 }
 function applyTranslation(p, bubbles){
@@ -1440,6 +1623,7 @@ function translateCurrent(){
   if (!requireKey()) return;
   state.cancel = false;
   setBusy(true);
+  setLastError(null);
   p.status = "busy"; renderThumbs();
   showProgress(-1);
   setStatus("translateStatus", "بيبعت الصفحة " + (state.cur+1) + " لـ " + engineName() + "…");
@@ -1448,6 +1632,8 @@ function translateCurrent(){
   }, function(){
     setStatus("translateStatus", "الاتصال وقف في المحاولة الأولى، بيحاول تاني لوحده… استنى والشاشة مفتوحة.", "warn");
     log("صفحة " + (state.cur+1) + ": المحاولة الأولى وقفت، إعادة محاولة تلقائية…", "err");
+  }, function(seconds, reason){
+    setStatus("translateStatus", waitText(seconds, reason), "warn");
   }).then(function(bubbles){
     applyTranslation(p, bubbles);
     state.sel = null;
@@ -1457,9 +1643,15 @@ function translateCurrent(){
       bubbles.length ? "ok" : "warn");
     log("صفحة " + (state.cur+1) + ": اتترجمت (" + bubbles.length + " فقاعة).", "ok");
   }).catch(function(err){
-    p.status = "error"; p.error = err.message;
-    setStatus("translateStatus", err.message, "err");
-    log("صفحة " + (state.cur+1) + ": " + err.message, "err");
+    if (state.cancel || err.kind === "cancel"){
+      p.status = p.bubbles.length ? "done" : "idle";
+      setStatus("translateStatus", "وقّفت الترجمة. اضغط ترجم تاني وقت ما تحب.", "warn");
+    } else {
+      p.status = "error"; p.error = err.message;
+      setLastError(err);
+      setStatus("translateStatus", err.message, "err");
+      log("صفحة " + (state.cur+1) + ": " + err.message, "err");
+    }
   }).then(function(){
     setBusy(false); showProgress(null); render();
   });
@@ -1468,6 +1660,8 @@ function translateAll(){
   if (!state.pages.length || state.busy) return;
   if (!requireKey()) return;
   var redo = $("redoAll").checked;
+  /* one press translates the whole chapter; already-translated pages
+     are skipped, so the same button also resumes after a stop */
   var queue = state.pages.map(function(p,i){ return i; })
     .filter(function(i){ return redo || state.pages[i].status !== "done"; });
   if (!queue.length){
@@ -1476,8 +1670,19 @@ function translateAll(){
   }
   state.cancel = false;
   setBusy(true);
-  var doneCount = 0, failCount = 0;
-  log("بدأت ترجمة " + queue.length + " صفحة بـ " + engineName() + " (" + currentModel() + ")…");
+  setLastError(null);
+  var doneCount = 0, failCount = 0, startedAt = Date.now();
+  var groq = getEngine() === "groq";
+  log("بدأت ترجمة " + queue.length + " صفحة بـ " + engineName() + " (" + currentModel() + ")" +
+      (groq ? " بإيقاع تلقائي يناسب حد الخطة المجانية…" : "…"));
+  function etaText(qi, extraWait){
+    var finished = doneCount + failCount;
+    var perPage = finished > 0
+      ? (Date.now() - startedAt)/1000 / finished
+      : (groq ? 17 : 20);
+    var remaining = queue.length - qi;
+    return "فاضل تقريبًا " + fmtDuration((extraWait || 0) + perPage * remaining);
+  }
   var chain = Promise.resolve();
   queue.forEach(function(idx, qi){
     chain = chain.then(function(){
@@ -1485,31 +1690,31 @@ function translateAll(){
       var p = state.pages[idx];
       p.status = "busy";
       showProgress(qi / queue.length);
-      setStatus("translateStatus", "بيترجم صفحة " + (idx+1) + " (" + (qi+1) + " من " + queue.length + ")…");
+      setStatus("translateStatus",
+        "بيترجم صفحة " + (idx+1) + " (" + (qi+1) + " من " + queue.length + ") · خلص " +
+        doneCount + " · " + etaText(qi, 0) + "…");
       renderThumbs();
-      function attempt(retried){
-        return translatePageAuto(p, null, function(){
-          setStatus("translateStatus", "الاتصال وقف في صفحة " + (idx+1) + "، بيحاول تاني لوحده…", "warn");
-        }).catch(function(err){
-          if (!state.cancel && !retried && err.httpStatus === 429){
-            var m = /(?:retry|try again) in ([\d.]+)s/i.exec(err.message);
-            var wait = clamp(m ? Math.ceil(Number(m[1])) : 20, 5, 60);
-            setStatus("translateStatus", "الحصّة وقّفتنا مؤقتًا، مستني " + wait + " ثانية وبعدين هيكمّل صفحة " + (idx+1) + "…", "warn");
-            return sleep(wait*1000).then(function(){
-              if (state.cancel) throw err;
-              return attempt(true);
-            });
-          }
-          throw err;
-        });
-      }
-      return attempt(false).then(function(bubbles){
+      return translatePageAuto(p, function(i, n){
+        if (n > 1) setStatus("translateStatus",
+          "صفحة " + (idx+1) + " طويلة: بيترجم الجزء " + i + " من " + n +
+          " (" + (qi+1) + " من " + queue.length + ")…");
+      }, function(){
+        setStatus("translateStatus", "الاتصال وقف في صفحة " + (idx+1) + "، بيحاول تاني لوحده…", "warn");
+      }, function(seconds, reason){
+        setStatus("translateStatus",
+          waitText(seconds, reason) + " (صفحة " + (idx+1) + "، " + (qi+1) + " من " +
+          queue.length + " · خلص " + doneCount + " · " + etaText(qi, seconds) + ")", "warn");
+      }).then(function(bubbles){
         applyTranslation(p, bubbles);
         doneCount++;
         log("صفحة " + (idx+1) + ": اتترجمت (" + bubbles.length + " فقاعة).", "ok");
       }).catch(function(err){
-        if (state.cancel){ p.status = p.bubbles.length ? "done" : "idle"; return; }
+        if (state.cancel || err.kind === "cancel"){
+          p.status = p.bubbles.length ? "done" : "idle";
+          return;
+        }
         p.status = "error"; p.error = err.message; failCount++;
+        setLastError(err);
         log("صفحة " + (idx+1) + ": " + err.message, "err");
       }).then(function(){
         showProgress((qi+1) / queue.length);
@@ -1521,9 +1726,10 @@ function translateAll(){
   chain.then(function(){
     setBusy(false);
     showProgress(null);
-    if (state.cancel) setStatus("translateStatus", "وقّفت الترجمة. اللي اتترجم محفوظ في الصفحة وتقدر تصدّره.", "warn");
+    if (state.cancel) setStatus("translateStatus",
+      "وقّفت الترجمة عند " + doneCount + " صفحة. اللي اتترجم محفوظ، واضغط «كمّل ترجمة الفصل كله» وقت ما تحب وهيتخطى المترجم ويكمّل من اللي وقف عنده.", "warn");
     else if (failCount) setStatus("translateStatus",
-      "خلصت: " + doneCount + " صفحة اتترجمت و" + failCount + " فشلت. شوف السجل تحت وجرّب الفاشلة لوحدها.", "warn");
+      "خلصت: " + doneCount + " صفحة اتترجمت و" + failCount + " فشلت. اضغط «كمّل ترجمة الفصل كله» عشان يعيد الفاشلة بس، وشوف السجل تحت.", "warn");
     else setStatus("translateStatus", "خلصت ترجمة الفصل كله: " + doneCount + " صفحة. راجع وصدّر.", "ok");
     render();
   });
@@ -1849,6 +2055,14 @@ $("addBubbleBtn").addEventListener("click", function(){
   if (!state.showAr) state.showAr = true;
   render();
   var t = $("edOriginal"); if (t) t.focus();
+});
+$("copyErrorBtn").addEventListener("click", function(){
+  var text = state.lastErrorDetail;
+  if (!text) return;
+  function done(){ toast("اتنسخت تفاصيل الخطأ. ابعتها في الشات من غير المفتاح نفسه."); }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done).catch(function(){ toast(text, true); });
+  else toast(text, true);
 });
 $("translatePageBtn").addEventListener("click", translateCurrent);
 $("translateAllBtn").addEventListener("click", translateAll);
