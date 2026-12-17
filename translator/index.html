@@ -125,6 +125,13 @@ svg.ic{width:19px;height:19px;flex:none}
 .field .hint{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.7}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row .grow{flex:1;min-width:0}
+.engine-switch{display:flex;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:5px;margin-top:14px}
+.engine-switch button{
+  flex:1;min-height:46px;border:0;border-radius:999px;background:transparent;
+  font-weight:800;font-size:15.5px;color:var(--muted);
+}
+.engine-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.engine-note{font-size:13.5px;color:var(--muted);line-height:1.8;margin:10px 2px 0}
 .check{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:6px 4px;font-weight:600;font-size:14.5px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 #diag{
@@ -236,7 +243,7 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
   <div class="spacer"></div>
   <button class="btn" id="settingsBtn" type="button" aria-expanded="false">
     <span class="key-dot" id="keyDot"></span>
-    مفتاح Gemini
+    <span id="settingsBtnLabel">مفتاح Gemini</span>
   </button>
 </div>
 <input id="fileInput" type="file" accept="*/*" multiple hidden>
@@ -244,31 +251,66 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
 <div class="wrap">
 
   <!-- settings -->
-  <section class="card" id="settings" hidden aria-label="إعدادات Gemini">
-    <h2>إعدادات الترجمة بـ Gemini</h2>
+  <section class="card" id="settings" hidden aria-label="إعدادات الترجمة">
+    <h2 id="settingsTitle">إعدادات الترجمة بـ Gemini</h2>
     <p class="muted small-text" style="margin:0">
-      الصق مفتاحك هنا في الموقع نفسه، ومتحطوش في الشات. المفتاح بيتبعت لـ Google بس عشان الترجمة،
-      وبيفضل في الصفحة دي طول ما هي مفتوحة، فهتلصقه تاني لو قفلتها وفتحتها.
+      اختار محرك الترجمة والصق مفتاحه هنا في الموقع نفسه، ومتحطوش في الشات.
+      المفتاح بيتبعت للمحرك اللي اخترته بس عشان الترجمة، وبيفضل في الصفحة دي طول ما هي مفتوحة،
+      فهتلصقه تاني لو قفلتها وفتحتها.
     </p>
-    <div class="field">
-      <label for="apiKey">مفتاح Gemini API</label>
-      <div class="row">
-        <input class="grow" id="apiKey" type="password" dir="ltr" autocomplete="off"
-               placeholder="AQ.... أو AIza..." style="text-align:left">
-        <button class="btn small" id="showKeyBtn" type="button">إظهار</button>
-        <button class="btn small danger" id="clearKeyBtn" type="button">مسح</button>
-      </div>
-      <div class="hint">المفتاح بيتجاب من Google AI Studio. المفاتيح الجديدة بتبدأ بـ AQ. وطولها 53 حرف، وده طبيعي ومقبول هنا زي مفاتيح AIza القديمة بالظبط. لو لصقته وفيه مسافات أو علامات تنصيص حوالينه، الموقع بينضّفها لوحده.</div>
+    <div class="engine-switch" role="group" aria-label="محرك الترجمة">
+      <button type="button" id="engineGeminiBtn" aria-pressed="true">Gemini</button>
+      <button type="button" id="engineGroqBtn" aria-pressed="false">Groq (أسرع)</button>
     </div>
-    <div class="field">
-      <label for="model">الموديل</label>
-      <input id="model" type="text" dir="ltr" value="gemini-3.5-flash" list="models" style="text-align:left">
-      <datalist id="models">
-        <option value="gemini-3.5-flash"></option>
-        <option value="gemini-2.5-flash"></option>
-        <option value="gemini-2.5-pro"></option>
-        <option value="gemini-2.0-flash"></option>
-      </datalist>
+    <p class="engine-note" id="engineNote"></p>
+
+    <div id="geminiPanel">
+      <div class="field">
+        <label for="apiKey">مفتاح Gemini API</label>
+        <div class="row">
+          <input class="grow" id="apiKey" type="password" dir="ltr" autocomplete="off"
+                 placeholder="AQ.... أو AIza..." style="text-align:left">
+          <button class="btn small" id="showKeyBtn" type="button">إظهار</button>
+          <button class="btn small danger" id="clearKeyBtn" type="button">مسح</button>
+        </div>
+        <div class="hint">المفتاح بيتجاب من Google AI Studio. المفاتيح الجديدة بتبدأ بـ AQ. وطولها 53 حرف، وده طبيعي ومقبول هنا زي مفاتيح AIza القديمة بالظبط. لو لصقته وفيه مسافات أو علامات تنصيص حوالينه، الموقع بينضّفها لوحده.</div>
+      </div>
+      <div class="field">
+        <label for="model">موديل Gemini</label>
+        <input id="model" type="text" dir="ltr" value="gemini-3.5-flash" list="models" style="text-align:left">
+        <datalist id="models">
+          <option value="gemini-3.5-flash"></option>
+          <option value="gemini-2.5-flash"></option>
+          <option value="gemini-2.5-pro"></option>
+          <option value="gemini-2.0-flash"></option>
+        </datalist>
+      </div>
+    </div>
+
+    <div id="groqPanel" hidden>
+      <div class="field">
+        <label for="groqApiKey">مفتاح Groq API</label>
+        <div class="row">
+          <input class="grow" id="groqApiKey" type="password" dir="ltr" autocomplete="off"
+                 placeholder="gsk_..." style="text-align:left">
+          <button class="btn small" id="showGroqKeyBtn" type="button">إظهار</button>
+          <button class="btn small danger" id="clearGroqKeyBtn" type="button">مسح</button>
+        </div>
+        <div class="hint">
+          المفتاح بيتعمل مجانًا من
+          <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>
+          وبيبدأ بـ gsk_ عادةً. بيتبعت لـ Groq بس، وبيفضل في الصفحة دي طول ما هي مفتوحة ومش بيتحفظ بعد ما تقفلها.
+          لو لصقته وفيه مسافات أو علامات تنصيص حوالينه، الموقع بينضّفها لوحده.
+        </div>
+      </div>
+      <div class="field">
+        <label for="groqModel">موديل Groq</label>
+        <input id="groqModel" type="text" dir="ltr" value="qwen/qwen3.8-27b" list="groqModels" style="text-align:left">
+        <datalist id="groqModels">
+          <option value="qwen/qwen3.8-27b"></option>
+        </datalist>
+        <div class="hint">الموديل الافتراضي بيقرأ الصور وبيترجم بسرعة Groq المعروفة. لو Groq قال إن الموديل مش موجود، انسخ اسم موديل بيقرأ صور من حسابك في Groq وحطه هنا.</div>
+      </div>
     </div>
     <div class="field">
       <label for="dialect">أسلوب الترجمة</label>
@@ -300,8 +342,9 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
       </div>
       <h1>ترجم المانجا <span class="red">جوّه الفقاعة</span> نفسها</h1>
       <p>
-        ارفع فصل CBZ أو ZIP أو صور، والموقع يبعت الصفحة لـ Gemini بمفتاحك فيكتشف فقاعات الكلام،
-        يقرأ النص، يترجمه عربي، ويركّبه مكان النص الأصلي. وبعدين صدّر الفصل مترجم CBZ أو PDF.
+        ارفع فصل CBZ أو ZIP أو صور، والموقع يبعت الصفحة لمحرك الترجمة اللي اخترته، Gemini أو Groq،
+        بمفتاحك فيكتشف فقاعات الكلام، يقرأ النص، يترجمه عربي، ويركّبه مكان النص الأصلي.
+        وبعدين صدّر الفصل مترجم CBZ أو PDF.
       </p>
       <div class="hero-actions">
         <label class="btn primary" for="fileInput">اختار ملف الفصل</label>
@@ -310,7 +353,7 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
     </div>
     <div class="steps">
       <div class="step"><div class="n">١</div><div><b>ارفع الفصل</b><span>CBZ أو ZIP أو صور JPG وPNG وWEBP، صفحة واحدة أو فصل كامل.</span></div></div>
-      <div class="step"><div class="n">٢</div><div><b>حط مفتاح Gemini</b><span>من زر «مفتاح Gemini» فوق، واختبره قبل ما تبدأ.</span></div></div>
+      <div class="step"><div class="n">٢</div><div><b>اختار المحرك وحط مفتاحك</b><span>Gemini أو Groq من زر المفتاح فوق، واختبر المفتاح قبل ما تبدأ.</span></div></div>
       <div class="step"><div class="n">٣</div><div><b>ترجم وصدّر</b><span>صفحة واحدة أو الفصل كله، عدّل أي فقاعة بإيدك، وصدّر CBZ أو PDF.</span></div></div>
     </div>
   </section>
@@ -346,7 +389,7 @@ input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-r
       <div class="side">
         <section class="card" aria-label="الترجمة">
           <h2>الترجمة التلقائية</h2>
-          <p class="muted small-text" style="margin:0">
+          <p class="muted small-text" id="translateDesc" style="margin:0">
             Gemini بيقرأ الصفحة كلها، يكتشف الفقاعات ويترجمها، والعربي بيتركّب مكان الأصلي.
             جرّب صفحة واحدة الأول قبل الفصل كله.
           </p>
@@ -394,7 +437,8 @@ var $ = function(id){ return document.getElementById(id); };
 var uid = 1;
 var state = {
   pages: [], cur: 0, sel: null, showAr: true, drawMode: false,
-  busy: false, cancel: false, abort: null, chapterName: "chapter"
+  busy: false, cancel: false, abort: null, chapterName: "chapter",
+  engine: "gemini"
 };
 var IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 
@@ -439,9 +483,35 @@ function cleanKey(raw){
 }
 function getKey(){ return cleanKey($("apiKey").value); }
 function getModel(){ return ($("model").value || "gemini-3.5-flash").trim().replace(/^models\//,""); }
+function getGroqKey(){ return cleanKey($("groqApiKey").value); }
+function getGroqModel(){ return ($("groqModel").value || "qwen/qwen3.8-27b").trim(); }
+function getEngine(){ return state.engine === "groq" ? "groq" : "gemini"; }
+function engineName(){ return getEngine() === "groq" ? "Groq" : "Gemini"; }
+function currentKey(){ return getEngine() === "groq" ? getGroqKey() : getKey(); }
+function currentModel(){ return getEngine() === "groq" ? getGroqModel() : getModel(); }
 function refreshKeyDot(){
-  var has = getKey().length > 10;
+  var has = currentKey().length > 10;
   $("keyDot").className = "key-dot" + (has ? " on" : "");
+}
+function setEngine(engine){
+  state.engine = engine === "groq" ? "groq" : "gemini";
+  var groq = getEngine() === "groq";
+  $("engineGeminiBtn").setAttribute("aria-pressed", groq ? "false" : "true");
+  $("engineGroqBtn").setAttribute("aria-pressed", groq ? "true" : "false");
+  $("geminiPanel").hidden = groq;
+  $("groqPanel").hidden = !groq;
+  $("settingsTitle").textContent = "إعدادات الترجمة بـ " + engineName();
+  $("settingsBtnLabel").textContent = "مفتاح " + engineName();
+  $("testKeyBtn").textContent = "اختبر مفتاح " + engineName();
+  $("engineNote").textContent = groq
+    ? "Groq مشهور بسرعته العالية وخطته المجانية من غير كارت. الموديل الافتراضي qwen/qwen3.8-27b بيقرأ الصفحة ويكتشف الفقاعات ويترجمها زي Gemini بالظبط."
+    : "Gemini بيقرأ الصفحة ويكتشف الفقاعات ويترجمها بمفتاحك من Google AI Studio.";
+  $("translateDesc").textContent = engineName() +
+    " بيقرأ الصفحة كلها، يكتشف الفقاعات ويترجمها، والعربي بيتركّب مكان الأصلي. جرّب صفحة واحدة الأول قبل الفصل كله.";
+  setStatus("keyStatus", "");
+  $("diag").style.display = "none";
+  $("copyDiagBtn").hidden = true;
+  refreshKeyDot();
 }
 function page(){ return state.pages[state.cur] || null; }
 function selBubble(){
@@ -529,7 +599,7 @@ function handleFiles(files){
       return;
     }
     if (skipped.length) toast("اتفتح " + state.pages.length + " صفحة. ملفات اتخطّت: " + skipped.join("، "));
-    else toast("اتفتح " + state.pages.length + " صفحة. حط مفتاح Gemini وترجم صفحة واحدة الأول.");
+    else toast("اتفتح " + state.pages.length + " صفحة. حط مفتاح " + engineName() + " وترجم صفحة واحدة الأول.");
     render();
   }).catch(function(err){
     showProgress(null);
@@ -725,7 +795,7 @@ function renderEditor(){
   if (!b){
     ed.innerHTML = '<div class="empty-note">' + (p.bubbles.length
       ? "اختار فقاعة من اللي فوق أو دوس عليها في الصفحة عشان تعدّل نصها ومكانها ولونها."
-      : "الصفحة دي لسه مفيهاش فقاعات. ترجمها بـ Gemini، أو ارسم فقاعة بإيدك واكتب ترجمتها.") + "</div>";
+      : "الصفحة دي لسه مفيهاش فقاعات. ترجمها تلقائيًا بـ " + engineName() + "، أو ارسم فقاعة بإيدك واكتب ترجمتها.") + "</div>";
     return;
   }
   var idx = p.bubbles.indexOf(b);
@@ -836,7 +906,7 @@ function renderEditor(){
       refreshBubbleEl(b);
       toast("اتترجمت مجانًا. راجعها وعدّلها لو محتاجة.");
     }).catch(function(err){
-      toast("الترجمة المجانية فشلت: " + err.message + " جرّب تاني أو استخدم Gemini.", true);
+      toast("الترجمة المجانية فشلت: " + err.message + " جرّب تاني أو استخدم الترجمة التلقائية بـ " + engineName() + ".", true);
     }).then(function(){
       btn.disabled = false; btn.textContent = "ترجم النص ده مجانًا من غير مفتاح";
     });
@@ -961,8 +1031,10 @@ function setDrawMode(on){
 </script>
 <script>
 "use strict";
-/* ---------------- Gemini ---------------- */
-function geminiPrompt(){
+/* ---------------- translation engines: Gemini + Groq ---------------- */
+/* one shared prompt for both engines: detect every bubble, box it in
+   0-1000 coordinates, translate to Egyptian Arabic, reply JSON only */
+function translationPrompt(){
   var dialect = $("dialect").value === "fusha"
     ? "simple, clear Modern Standard Arabic (فصحى بسيطة)"
     : "natural Egyptian Arabic dialect (عربي مصري طبيعي زي ما الناس بتتكلم), keeping the tone, jokes and emotion of the original";
@@ -1097,9 +1169,9 @@ function geminiFetch(path, options, timeoutMs){
     });
 }
 /* one automatic retry when the connection itself fails (timeout/network),
-   never on an HTTP answer from Google and never after the user cancels */
-function geminiFetchRetry(path, options, timeoutMs, onRetry){
-  return geminiFetch(path, options, timeoutMs).catch(function(err){
+   never on an HTTP answer from the provider and never after the user cancels */
+function withRetry(makeRequest, onRetry){
+  return makeRequest().catch(function(err){
     if (state.cancel || (err.kind !== "timeout" && err.kind !== "network")){
       err.attempts = 1;
       throw err;
@@ -1111,15 +1183,19 @@ function geminiFetchRetry(path, options, timeoutMs, onRetry){
         c.kind = "cancel"; c.attempts = 1;
         throw c;
       }
-      return geminiFetch(path, options, timeoutMs).catch(function(err2){
+      return makeRequest().catch(function(err2){
         err2.attempts = 2;
         throw err2;
       });
     });
   });
 }
-function parseBubblesJson(text){
-  if (!text) throw new Error("Gemini رجّع رد فاضي. جرّب تاني.");
+function geminiFetchRetry(path, options, timeoutMs, onRetry){
+  return withRetry(function(){ return geminiFetch(path, options, timeoutMs); }, onRetry);
+}
+function parseBubblesJson(text, provider){
+  provider = provider || engineName();
+  if (!text) throw new Error(provider + " رجّع رد فاضي. جرّب تاني.");
   var cleaned = text.replace(/```(?:json)?/gi, "").trim();
   var start = cleaned.search(/[\[{]/);
   if (start > 0) cleaned = cleaned.slice(start);
@@ -1127,9 +1203,9 @@ function parseBubblesJson(text){
   if (end >= 0) cleaned = cleaned.slice(0, end+1);
   var data;
   try { data = JSON.parse(cleaned); }
-  catch(e){ throw new Error("رد Gemini مكنش JSON سليم. جرّب تاني، ولو اتكررت جرّب موديل تاني."); }
+  catch(e){ throw new Error("رد " + provider + " مكنش JSON سليم. جرّب تاني، ولو اتكررت جرّب موديل تاني."); }
   var arr = Array.isArray(data) ? data : (data.bubbles || data.items || []);
-  if (!Array.isArray(arr)) throw new Error("رد Gemini مفيهوش قائمة فقاعات. جرّب تاني.");
+  if (!Array.isArray(arr)) throw new Error("رد " + provider + " مفيهوش قائمة فقاعات. جرّب تاني.");
   return arr;
 }
 function normalizeBubble(raw, p, slice){
@@ -1180,7 +1256,7 @@ function translatePageWithGemini(p, onSlice, onRetry){
       if (think) genCfg.thinkingConfig = think;
       var body = {
         contents: [{parts: [
-          {text: geminiPrompt()},
+          {text: translationPrompt()},
           {inlineData: {mimeType: "image/jpeg", data: sliceBase64(p, slice.y0, slice.y1)}}
         ]}],
         generationConfig: genCfg
@@ -1206,13 +1282,144 @@ function translatePageWithGemini(p, onSlice, onRetry){
   });
   return chain.then(function(){ return dedupe(found); });
 }
+
+/* ---------------- Groq (OpenAI-compatible) ---------------- */
+function friendlyGroqError(status, gErr){
+  var msg = (gErr && gErr.message) || "";
+  var head;
+  if (status === 401)
+    head = "Groq رفض المفتاح (401). اتأكد إنك لصقت مفتاح Groq كامل من console.groq.com/keys، وإنه مفتاح Groq مش مفتاح خدمة تانية.";
+  else if (status === 403)
+    head = "Groq رفض الطلب (403). ممكن الحساب أو المفتاح مقيّد، أو الموديل مش متاح لحسابك.";
+  else if (status === 404)
+    head = "الموديل «" + getGroqModel() + "» مش موجود عند Groq أو مش متاح لمفتاحك (404). انسخ اسم موديل بيقرأ صور من حسابك في Groq وحطه في خانة الموديل.";
+  else if (status === 413)
+    head = "Groq قال إن الطلب كبير زيادة (413). جرّب صفحة أصغر أو صفحة واحدة بدل فصل كامل.";
+  else if (status === 429)
+    head = "حصّة Groq المجانية وقّفتنا مؤقتًا (429): طلبات كتير بسرعة أو حد اليوم خلص. استنى شوية وجرّب تاني.";
+  else if (status === 400)
+    head = "Groq رفض الطلب (400). غالبًا اسم الموديل أو صيغة الطلب فيها مشكلة، أو الموديل ده مش بيقرأ صور.";
+  else if (status >= 500)
+    head = "Groq عنده مشكلة مؤقتة (" + status + "). جرّب تاني بعد شوية.";
+  else head = "Groq رجّع خطأ (" + status + ").";
+  return head + (msg ? "\nنص رسالة Groq: " + msg : "");
+}
+function groqKeyTypeLabel(key){
+  if (key.indexOf("gsk_") === 0) return "gsk_ (مفتاح Groq)";
+  return "other prefix";
+}
+function groqFetch(body, timeoutMs){
+  var ctrl = new AbortController();
+  state.abort = ctrl;
+  var timedOut = false;
+  var timer = setTimeout(function(){ timedOut = true; ctrl.abort(); }, timeoutMs || 120000);
+  return fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    signal: ctrl.signal,
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + getGroqKey()
+    },
+    body: JSON.stringify(body)
+  })
+    .then(function(res){
+      clearTimeout(timer);
+      return res.text().then(function(text){
+        var json = null;
+        try { json = JSON.parse(text); } catch(e){}
+        if (!res.ok){
+          var gErr = json && json.error ? json.error : {message: text.slice(0,300)};
+          var err = new Error(friendlyGroqError(res.status, gErr));
+          err.httpStatus = res.status;
+          err.groq = gErr;
+          err.kind = "http";
+          throw err;
+        }
+        return json;
+      });
+    })
+    .catch(function(err){
+      clearTimeout(timer);
+      if (err && err.kind) throw err;
+      var out;
+      if (err && err.name === "AbortError" && state.cancel && !timedOut){
+        out = new Error("اتوقفت الترجمة بناءً على طلبك.");
+        out.kind = "cancel";
+      } else if (err && err.name === "AbortError"){
+        out = new Error("الطلب أخد وقت طويل واتوقف. اتأكد من النت وجرّب صفحة واحدة تاني.");
+        out.kind = "timeout";
+      } else if (err instanceof TypeError){
+        out = new Error("مقدرتش أوصل لـ Groq. اتأكد من النت وجرّب تاني. (" + err.message + ")");
+        out.kind = "network";
+      } else {
+        throw err;
+      }
+      throw out;
+    });
+}
+function groqFetchRetry(body, timeoutMs, onRetry){
+  return withRetry(function(){ return groqFetch(body, timeoutMs); }, onRetry);
+}
+function groqMessageText(json){
+  var choice = json && json.choices && json.choices[0];
+  var msg = choice && choice.message;
+  if (msg && msg.refusal)
+    throw new Error("Groq رفض يترجم الصفحة دي: " + msg.refusal + " ترجم فقاعاتها يدويًا بالترجمة المجانية من تعديل الفقاعة.");
+  var content = msg ? msg.content : "";
+  if (Array.isArray(content))
+    content = content.map(function(part){ return (part && part.text) || ""; }).join("");
+  if (choice && choice.finish_reason === "length" && !content)
+    throw new Error("رد Groq اتقطع قبل ما يكمّل. جرّب الصفحة تاني.");
+  return content || "";
+}
+function translatePageWithGroq(p, onSlice, onRetry){
+  var slices = pageSlices(p);
+  var found = [];
+  var chain = Promise.resolve();
+  slices.forEach(function(slice, i){
+    chain = chain.then(function(){
+      if (state.cancel) throw new Error("اتوقفت الترجمة بناءً على طلبك.");
+      if (onSlice) onSlice(i+1, slices.length);
+      var body = {
+        model: getGroqModel(),
+        temperature: 0.2,
+        max_tokens: 4096,
+        messages: [{
+          role: "user",
+          content: [
+            {type: "text", text: translationPrompt()},
+            {type: "image_url", image_url: {
+              url: "data:image/jpeg;base64," + sliceBase64(p, slice.y0, slice.y1)
+            }}
+          ]
+        }]
+      };
+      /* same generous 3-minute timeout as Gemini, plus one automatic
+         retry if the connection drops or stalls */
+      return groqFetchRetry(body, 180000, onRetry)
+      .then(function(json){
+        parseBubblesJson(groqMessageText(json), "Groq").forEach(function(raw){
+          var b = normalizeBubble(raw, p, slice);
+          if (b) found.push(b);
+        });
+      });
+    });
+  });
+  return chain.then(function(){ return dedupe(found); });
+}
+function translatePageAuto(p, onSlice, onRetry){
+  return getEngine() === "groq"
+    ? translatePageWithGroq(p, onSlice, onRetry)
+    : translatePageWithGemini(p, onSlice, onRetry);
+}
 function requireKey(){
-  if (getKey().length > 10) return true;
+  if (currentKey().length > 10) return true;
   $("settings").hidden = false;
   $("settingsBtn").setAttribute("aria-expanded", "true");
   window.scrollTo(0, 0);
-  setTimeout(function(){ $("apiKey").focus({preventScroll: true}); }, 450);
-  toast("حط مفتاح Gemini الأول من الإعدادات، وبعدين ترجم.", true);
+  var field = getEngine() === "groq" ? "groqApiKey" : "apiKey";
+  setTimeout(function(){ $(field).focus({preventScroll: true}); }, 450);
+  toast("حط مفتاح " + engineName() + " الأول من الإعدادات، وبعدين ترجم.", true);
   return false;
 }
 function setBusy(on){
@@ -1235,8 +1442,8 @@ function translateCurrent(){
   setBusy(true);
   p.status = "busy"; renderThumbs();
   showProgress(-1);
-  setStatus("translateStatus", "بيبعت الصفحة " + (state.cur+1) + " لـ Gemini…");
-  translatePageWithGemini(p, function(i, n){
+  setStatus("translateStatus", "بيبعت الصفحة " + (state.cur+1) + " لـ " + engineName() + "…");
+  translatePageAuto(p, function(i, n){
     if (n > 1) setStatus("translateStatus", "صفحة طويلة: بيترجم الجزء " + i + " من " + n + "…");
   }, function(){
     setStatus("translateStatus", "الاتصال وقف في المحاولة الأولى، بيحاول تاني لوحده… استنى والشاشة مفتوحة.", "warn");
@@ -1246,7 +1453,7 @@ function translateCurrent(){
     state.sel = null;
     setStatus("translateStatus",
       bubbles.length ? "اتترجمت الصفحة: " + bubbles.length + " فقاعة. راجعها وعدّل أي فقاعة محتاجة."
-                     : "Gemini ملقاش كلام في الصفحة دي. لو فيها كلام، ارسم الفقاعات بإيدك.",
+                     : engineName() + " ملقاش كلام في الصفحة دي. لو فيها كلام، ارسم الفقاعات بإيدك.",
       bubbles.length ? "ok" : "warn");
     log("صفحة " + (state.cur+1) + ": اتترجمت (" + bubbles.length + " فقاعة).", "ok");
   }).catch(function(err){
@@ -1270,7 +1477,7 @@ function translateAll(){
   state.cancel = false;
   setBusy(true);
   var doneCount = 0, failCount = 0;
-  log("بدأت ترجمة " + queue.length + " صفحة بـ " + getModel() + "…");
+  log("بدأت ترجمة " + queue.length + " صفحة بـ " + engineName() + " (" + currentModel() + ")…");
   var chain = Promise.resolve();
   queue.forEach(function(idx, qi){
     chain = chain.then(function(){
@@ -1281,11 +1488,11 @@ function translateAll(){
       setStatus("translateStatus", "بيترجم صفحة " + (idx+1) + " (" + (qi+1) + " من " + queue.length + ")…");
       renderThumbs();
       function attempt(retried){
-        return translatePageWithGemini(p, null, function(){
+        return translatePageAuto(p, null, function(){
           setStatus("translateStatus", "الاتصال وقف في صفحة " + (idx+1) + "، بيحاول تاني لوحده…", "warn");
         }).catch(function(err){
           if (!state.cancel && !retried && err.httpStatus === 429){
-            var m = /retry in ([\d.]+)s/i.exec(err.message);
+            var m = /(?:retry|try again) in ([\d.]+)s/i.exec(err.message);
             var wait = clamp(m ? Math.ceil(Number(m[1])) : 20, 5, 60);
             setStatus("translateStatus", "الحصّة وقّفتنا مؤقتًا، مستني " + wait + " ثانية وبعدين هيكمّل صفحة " + (idx+1) + "…", "warn");
             return sleep(wait*1000).then(function(){
@@ -1351,8 +1558,48 @@ function showDiag(lines){
   d.style.display = "block";
   $("copyDiagBtn").hidden = false;
 }
+function testGroqKey(){
+  var btn = $("testKeyBtn");
+  btn.disabled = true;
+  state.cancel = false;
+  setStatus("keyStatus", "بيختبر المفتاح مع Groq…");
+  $("diag").style.display = "none";
+  var model = getGroqModel();
+  /* one tiny text-only request, separate from page translation:
+     no image, few output tokens, 60s + one retry */
+  groqFetchRetry({
+    model: model,
+    temperature: 0,
+    max_tokens: 64,
+    messages: [{role: "user", content: "Reply with one word: ready"}]
+  }, 60000, function(){
+    setStatus("keyStatus", "الاتصال وقف في المحاولة الأولى، بيحاول تاني لوحده…", "warn");
+  })
+  .then(function(){
+    setStatus("keyStatus", "المفتاح شغال والموديل " + model + " بيرد. ارفع فصل وترجم صفحة واحدة الأول.", "ok");
+    toast("مفتاح Groq شغال ✅");
+  })
+  .catch(function(err){
+    setStatus("keyStatus", err.message, "err");
+    var key = getGroqKey();
+    showDiag([
+      "engine: groq",
+      "model: " + model,
+      "key type: " + groqKeyTypeLabel(key),
+      "key length: " + key.length,
+      "attempts: " + (err.attempts || 1),
+      "error kind: " + (err.kind || "-"),
+      "http status: " + (err.httpStatus || "network"),
+      "groq error type: " + ((err.groq && err.groq.type) || "-"),
+      "groq error code: " + ((err.groq && err.groq.code) || "-"),
+      "groq message: " + ((err.groq && err.groq.message) || err.message)
+    ]);
+  })
+  .then(function(){ btn.disabled = false; });
+}
 function testKey(){
   if (!requireKey()) return;
+  if (getEngine() === "groq"){ testGroqKey(); return; }
   var btn = $("testKeyBtn");
   btn.disabled = true;
   state.cancel = false;
@@ -1381,6 +1628,7 @@ function testKey(){
     setStatus("keyStatus", err.message, "err");
     var key = getKey();
     showDiag([
+      "engine: gemini",
       "model: " + model,
       "key type: " + keyTypeLabel(key),
       "key length: " + key.length,
@@ -1548,7 +1796,10 @@ $("settingsBtn").addEventListener("click", function(){
   this.setAttribute("aria-expanded", s.hidden ? "false" : "true");
   if (!s.hidden) window.scrollTo(0, 0);
 });
+$("engineGeminiBtn").addEventListener("click", function(){ setEngine("gemini"); });
+$("engineGroqBtn").addEventListener("click", function(){ setEngine("groq"); });
 $("apiKey").addEventListener("input", refreshKeyDot);
+$("groqApiKey").addEventListener("input", refreshKeyDot);
 $("showKeyBtn").addEventListener("click", function(){
   var inp = $("apiKey");
   var show = inp.type === "password";
@@ -1558,7 +1809,19 @@ $("showKeyBtn").addEventListener("click", function(){
 $("clearKeyBtn").addEventListener("click", function(){
   $("apiKey").value = "";
   refreshKeyDot();
-  setStatus("keyStatus", "اتمسح المفتاح من الصفحة.");
+  setStatus("keyStatus", "اتمسح مفتاح Gemini من الصفحة.");
+  $("diag").style.display = "none";
+});
+$("showGroqKeyBtn").addEventListener("click", function(){
+  var inp = $("groqApiKey");
+  var show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  this.textContent = show ? "إخفاء" : "إظهار";
+});
+$("clearGroqKeyBtn").addEventListener("click", function(){
+  $("groqApiKey").value = "";
+  refreshKeyDot();
+  setStatus("keyStatus", "اتمسح مفتاح Groq من الصفحة.");
   $("diag").style.display = "none";
 });
 $("testKeyBtn").addEventListener("click", testKey);
@@ -1614,7 +1877,7 @@ window.addEventListener("resize", function(){
       handleFiles(e.dataTransfer.files);
   });
 });
-refreshKeyDot();
+setEngine("gemini");
 render();
 </script>
 </body>
