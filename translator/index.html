@@ -1,0 +1,1621 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>موقع ترجمة مانجا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f4f6; --surface:#ffffff; --surface2:#ececf0; --ink:#141419; --muted:#5d5d68;
+  --line:#dcdce3; --accent:#d92323; --accent-ink:#ffffff; --accent-soft:#fdecec;
+  --ok:#0e7a3d; --ok-soft:#e5f5ec; --warn:#9a6200; --warn-soft:#fff3d6;
+  --stage:#26262e; --shadow:0 10px 30px rgba(20,20,25,.10);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101014; --surface:#1a1a21; --surface2:#23232c; --ink:#f2f2f5; --muted:#a7a7b3;
+    --line:#32323e; --accent:#e53434; --accent-soft:#3a1d1f;
+    --ok:#4cc38a; --ok-soft:#17301f; --warn:#f5c04e; --warn-soft:#38300f;
+    --stage:#08080b; --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;display:flex;gap:8px;align-items:center;
+  padding:10px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+.topbar .spacer{flex:1}
+.btn{
+  min-height:44px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-weight:700;font-size:15px;display:inline-flex;
+  align-items:center;gap:8px;justify-content:center;text-decoration:none;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent}
+.btn.small{min-height:40px;padding:6px 13px;font-size:14px}
+.btn.danger{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.topbar .btn{white-space:nowrap}
+@media (max-width:560px){
+  #demoBtn{display:none}
+  .topbar .btn{padding:9px 14px;font-size:14.5px}
+}
+.key-dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.key-dot.on{background:var(--ok)}
+svg.ic{width:19px;height:19px;flex:none}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:14px 12px 40px}
+.layout{display:grid;gap:16px}
+@media (min-width:920px){
+  .layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+  .side{position:sticky;top:74px}
+}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 6px;font-size:18px;font-weight:800}
+.card h3{margin:0 0 6px;font-size:16px;font-weight:800}
+.muted{color:var(--muted)}
+.small-text{font-size:13.5px;line-height:1.7}
+.side{display:grid;gap:16px}
+
+/* ---------- empty state ---------- */
+.hero{padding:26px 18px 22px;text-align:center;overflow:hidden;position:relative}
+.hero h1{margin:14px 0 8px;font-size:clamp(26px,6vw,40px);font-weight:900;line-height:1.35}
+.hero h1 .red{color:var(--accent)}
+.hero p{margin:0 auto;max-width:560px;color:var(--muted);line-height:1.9;font-size:16px}
+.hero-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.hero-actions .btn{min-height:52px;padding:12px 24px;font-size:16px}
+.bubbles-art{display:flex;justify-content:center;gap:14px;direction:ltr}
+.bubbles-art .b{
+  background:var(--surface);border:2.5px solid var(--ink);color:var(--ink);
+  border-radius:50%;display:grid;place-items:center;font-weight:800;position:relative;
+}
+.bubbles-art .b::after{
+  content:"";position:absolute;bottom:-9px;left:32%;width:16px;height:16px;
+  background:var(--surface);border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);
+  transform:rotate(48deg) skew(12deg,12deg);
+}
+.bubbles-art .b1{width:128px;height:84px;font-size:15px;direction:ltr}
+.bubbles-art .b2{width:150px;height:96px;font-size:19px;background:var(--accent);border-color:var(--accent);color:#fff}
+.bubbles-art .b2::after{background:var(--accent);border-color:var(--accent)}
+.bubbles-art .b3{width:112px;height:76px;font-size:15px}
+@media (max-width:480px){.bubbles-art .b3{display:none}}
+.steps{display:grid;gap:10px;margin-top:16px;text-align:right}
+@media (min-width:720px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;gap:12px}
+.step .n{
+  flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent-soft);
+  color:var(--accent);font-weight:900;display:grid;place-items:center;font-size:16px;
+}
+.step b{display:block;font-size:15.5px}
+.step span{color:var(--muted);font-size:14px;line-height:1.75}
+
+/* ---------- settings ---------- */
+#settings{margin-bottom:16px}
+.field{margin-top:12px}
+.field label{display:block;font-weight:700;font-size:14.5px;margin-bottom:6px}
+.field input[type="text"],.field input[type="password"],.field select,.field textarea{
+  width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--surface2);font-size:15px;
+}
+.field textarea{min-height:64px;resize:vertical;line-height:1.7}
+.field .hint{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.7}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .grow{flex:1;min-width:0}
+.check{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:6px 4px;font-weight:600;font-size:14.5px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+#diag{
+  display:none;margin-top:12px;background:var(--stage);color:#f2f2f5;border-radius:12px;
+  padding:12px;font-size:12.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;
+  direction:ltr;text-align:left;max-height:240px;overflow:auto;
+}
+.status-line{margin-top:10px;font-size:14.5px;font-weight:700;line-height:1.8}
+.status-line.ok{color:var(--ok)}
+.status-line.err{color:var(--accent)}
+.status-line.warn{color:var(--warn)}
+
+/* ---------- viewer ---------- */
+.viewer-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.viewer-bar .count{font-weight:800;font-size:15px;padding:0 4px}
+.chapter-name{font-weight:800;font-size:16px;word-break:break-word;margin:0 0 2px}
+#stageWrap{background:var(--stage);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow)}
+#stage{position:relative;margin:0 auto;max-width:760px;line-height:0;touch-action:pan-y}
+#stage img{width:100%;height:auto;display:block;border-radius:6px;background:#fff}
+#overlay{position:absolute;inset:0}
+#stage.draw{cursor:crosshair;touch-action:none}
+.bubble{
+  position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;
+  border-radius:16px;padding:2.5% 3.5%;line-height:1.35;font-weight:800;cursor:grab;
+  touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;
+}
+.bubble .txt{display:block;width:100%;pointer-events:none;overflow-wrap:break-word}
+.bubble .num{
+  position:absolute;top:2px;inset-inline-start:4px;background:var(--accent);color:#fff;
+  font-size:11px;font-weight:800;min-width:19px;height:19px;border-radius:999px;
+  display:grid;place-items:center;padding:0 5px;line-height:1;pointer-events:none;
+}
+.bubble.sel{outline:3px solid var(--accent);outline-offset:1px;z-index:5}
+.bubble .handle{
+  position:absolute;bottom:0;left:0;width:26px;height:26px;cursor:nwse-resize;
+  background:var(--accent);border-radius:0 12px 0 14px;display:none;touch-action:none;
+}
+.bubble.sel .handle{display:block}
+#drawBox{
+  position:absolute;border:3px dashed var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);
+  border-radius:12px;display:none;pointer-events:none;z-index:9;
+}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.thumb{
+  position:relative;width:62px;padding:0;border:2px solid var(--line);border-radius:10px;
+  overflow:hidden;background:var(--surface);min-height:44px;
+}
+.thumb img{width:100%;height:76px;object-fit:cover;display:block}
+.thumb.cur{border-color:var(--accent)}
+.thumb .badge{
+  position:absolute;bottom:3px;inset-inline-start:3px;font-size:10.5px;font-weight:800;
+  padding:1px 7px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;line-height:1.6;
+}
+.thumb .badge.done{background:var(--ok)}
+.thumb .badge.error{background:var(--accent)}
+.thumb .badge.busy{background:var(--warn);color:#111}
+
+/* ---------- translate / export ---------- */
+.big-actions{display:grid;gap:10px;margin-top:12px}
+.big-actions .btn{min-height:54px;font-size:16.5px;border-radius:14px}
+.progress{height:12px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:12px;display:none}
+.progress > div{height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .35s}
+.progress.indet > div{width:38%;animation:slide 1.1s ease-in-out infinite alternate}
+@keyframes slide{from{margin-inline-start:0}to{margin-inline-start:62%}}
+@media (prefers-reduced-motion:reduce){.progress.indet > div{animation:none}}
+#log{margin:10px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.9;color:var(--muted);max-height:180px;overflow:auto}
+#log li.err{color:var(--accent);font-weight:700}
+#log li.ok{color:var(--ok);font-weight:700}
+
+/* ---------- bubble editor ---------- */
+.bubble-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{
+  min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface2);font-weight:800;font-size:14px;
+}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-top:8px}
+.sliders .field{margin-top:8px}
+.sliders label{font-size:13.5px;margin-bottom:2px;display:flex;justify-content:space-between}
+.sliders label output{color:var(--muted);font-weight:700}
+input[type="range"]{width:100%;min-height:36px;accent-color:var(--accent);direction:ltr}
+input[type="color"]{width:52px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:4px;cursor:pointer}
+.swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.swatch{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);padding:0}
+.empty-note{border:1.5px dashed var(--line);border-radius:12px;padding:14px;color:var(--muted);line-height:1.9;font-size:14.5px;margin-top:12px}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;inset-inline:12px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:13px 16px;
+  font-weight:700;font-size:15px;line-height:1.8;box-shadow:var(--shadow);
+  opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s;
+  max-width:640px;margin:0 auto;text-align:center;
+}
+#toast.show{opacity:1;transform:none}
+#toast.err{background:var(--accent);color:#fff}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+[hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <label class="btn primary" for="fileInput">
+    <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    اختار فصل
+  </label>
+  <button class="btn" id="demoBtn" type="button">صفحة تجريبية</button>
+  <div class="spacer"></div>
+  <button class="btn" id="settingsBtn" type="button" aria-expanded="false">
+    <span class="key-dot" id="keyDot"></span>
+    مفتاح Gemini
+  </button>
+</div>
+<input id="fileInput" type="file" accept="*/*" multiple hidden>
+
+<div class="wrap">
+
+  <!-- settings -->
+  <section class="card" id="settings" hidden aria-label="إعدادات Gemini">
+    <h2>إعدادات الترجمة بـ Gemini</h2>
+    <p class="muted small-text" style="margin:0">
+      الصق مفتاحك هنا في الموقع نفسه، ومتحطوش في الشات. المفتاح بيتبعت لـ Google بس عشان الترجمة،
+      وبيفضل في الصفحة دي طول ما هي مفتوحة، فهتلصقه تاني لو قفلتها وفتحتها.
+    </p>
+    <div class="field">
+      <label for="apiKey">مفتاح Gemini API</label>
+      <div class="row">
+        <input class="grow" id="apiKey" type="password" dir="ltr" autocomplete="off"
+               placeholder="AQ.... أو AIza..." style="text-align:left">
+        <button class="btn small" id="showKeyBtn" type="button">إظهار</button>
+        <button class="btn small danger" id="clearKeyBtn" type="button">مسح</button>
+      </div>
+      <div class="hint">المفتاح بيتجاب من Google AI Studio. المفاتيح الجديدة بتبدأ بـ AQ. وطولها 53 حرف، وده طبيعي ومقبول هنا زي مفاتيح AIza القديمة بالظبط. لو لصقته وفيه مسافات أو علامات تنصيص حوالينه، الموقع بينضّفها لوحده.</div>
+    </div>
+    <div class="field">
+      <label for="model">الموديل</label>
+      <input id="model" type="text" dir="ltr" value="gemini-3.5-flash" list="models" style="text-align:left">
+      <datalist id="models">
+        <option value="gemini-3.5-flash"></option>
+        <option value="gemini-2.5-flash"></option>
+        <option value="gemini-2.5-pro"></option>
+        <option value="gemini-2.0-flash"></option>
+      </datalist>
+    </div>
+    <div class="field">
+      <label for="dialect">أسلوب الترجمة</label>
+      <select id="dialect">
+        <option value="egyptian" selected>عربي مصري طبيعي، زي كلام الناس</option>
+        <option value="fusha">فصحى بسيطة وسهلة</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="glossary">أسماء ثابتة (اختياري)</label>
+      <textarea id="glossary" placeholder="مثال:&#10;Naruto = ناروتو&#10;Hokage = الهوكاجي"></textarea>
+      <div class="hint">سطر لكل اسم، عشان الأسماء تفضل ثابتة في كل الصفحات.</div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn dark" id="testKeyBtn" type="button">اختبر المفتاح</button>
+      <button class="btn ghost" id="copyDiagBtn" type="button" hidden>انسخ التشخيص</button>
+    </div>
+    <div class="status-line" id="keyStatus" role="status"></div>
+    <pre id="diag"></pre>
+  </section>
+
+  <!-- empty state -->
+  <section id="empty">
+    <div class="card hero">
+      <div class="bubbles-art" aria-hidden="true">
+        <div class="b b1">I won't<br>give up!</div>
+        <div class="b b2">مش هستسلم<br>أبدًا!</div>
+        <div class="b b3">Then<br>fight!</div>
+      </div>
+      <h1>ترجم المانجا <span class="red">جوّه الفقاعة</span> نفسها</h1>
+      <p>
+        ارفع فصل CBZ أو ZIP أو صور، والموقع يبعت الصفحة لـ Gemini بمفتاحك فيكتشف فقاعات الكلام،
+        يقرأ النص، يترجمه عربي، ويركّبه مكان النص الأصلي. وبعدين صدّر الفصل مترجم CBZ أو PDF.
+      </p>
+      <div class="hero-actions">
+        <label class="btn primary" for="fileInput">اختار ملف الفصل</label>
+        <button class="btn" id="demoBtn2" type="button">جرّب صفحة تجريبية</button>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="n">١</div><div><b>ارفع الفصل</b><span>CBZ أو ZIP أو صور JPG وPNG وWEBP، صفحة واحدة أو فصل كامل.</span></div></div>
+      <div class="step"><div class="n">٢</div><div><b>حط مفتاح Gemini</b><span>من زر «مفتاح Gemini» فوق، واختبره قبل ما تبدأ.</span></div></div>
+      <div class="step"><div class="n">٣</div><div><b>ترجم وصدّر</b><span>صفحة واحدة أو الفصل كله، عدّل أي فقاعة بإيدك، وصدّر CBZ أو PDF.</span></div></div>
+    </div>
+  </section>
+
+  <!-- app -->
+  <main id="app" hidden>
+    <div class="layout">
+      <section aria-label="عارض الصفحات">
+        <p class="chapter-name" id="chapterName"></p>
+        <p class="muted small-text" id="chapterMeta" style="margin:0 0 10px"></p>
+        <div class="viewer-bar">
+          <button class="btn small" id="prevBtn" type="button">→ اللي قبلها</button>
+          <span class="count" id="pageCount"></span>
+          <button class="btn small" id="nextBtn" type="button">اللي بعدها ←</button>
+          <div class="spacer" style="flex:1"></div>
+          <button class="btn small" id="toggleArBtn" type="button" aria-pressed="true">العربي</button>
+          <button class="btn small" id="drawBtn" type="button" aria-pressed="false">ارسم فقاعة</button>
+        </div>
+        <div id="stageWrap">
+          <div id="stage">
+            <img id="pageImg" alt="صفحة من الفصل">
+            <div id="overlay"></div>
+            <div id="drawBox"></div>
+          </div>
+        </div>
+        <p class="muted small-text" style="margin:10px 2px 0">
+          دوس على أي فقاعة عشان تعدّلها، واسحبها عشان تحرّكها، واسحب الركن الأحمر عشان تكبّرها أو تصغّرها.
+          ولو فقاعة ناقصة، فعّل «ارسم فقاعة» واسحب على الصفحة مكانها.
+        </p>
+        <div class="thumbs" id="thumbs" aria-label="صفحات الفصل"></div>
+      </section>
+
+      <div class="side">
+        <section class="card" aria-label="الترجمة">
+          <h2>الترجمة التلقائية</h2>
+          <p class="muted small-text" style="margin:0">
+            Gemini بيقرأ الصفحة كلها، يكتشف الفقاعات ويترجمها، والعربي بيتركّب مكان الأصلي.
+            جرّب صفحة واحدة الأول قبل الفصل كله.
+          </p>
+          <div class="big-actions">
+            <button class="btn primary" id="translatePageBtn" type="button">✦ ترجم الصفحة دي</button>
+            <button class="btn dark" id="translateAllBtn" type="button">ترجم الفصل كله</button>
+            <button class="btn danger" id="cancelBtn" type="button" hidden>وقّف الترجمة</button>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="redoAll">
+            إعادة ترجمة الصفحات المترجمة كمان
+          </label>
+          <div class="progress" id="progress"><div id="progressBar"></div></div>
+          <div class="status-line" id="translateStatus" role="status"></div>
+          <ul id="log"></ul>
+        </section>
+
+        <section class="card" aria-label="تعديل الفقاعات">
+          <h2>فقاعات الصفحة <span class="muted" id="bubbleCount"></span></h2>
+          <div class="bubble-list" id="bubbleList"></div>
+          <div id="editor"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn small" id="addBubbleBtn" type="button">＋ فقاعة جديدة</button>
+          </div>
+        </section>
+
+        <section class="card" aria-label="التصدير">
+          <h2>تصدير الفصل المترجم</h2>
+          <p class="muted small-text" id="exportMeta" style="margin:0"></p>
+          <div class="big-actions">
+            <button class="btn primary" id="exportCbzBtn" type="button">نزّل CBZ مترجم</button>
+            <button class="btn" id="exportPdfBtn" type="button">نزّل PDF مترجم</button>
+          </div>
+          <div class="status-line" id="exportStatus" role="status"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var uid = 1;
+var state = {
+  pages: [], cur: 0, sel: null, showAr: true, drawMode: false,
+  busy: false, cancel: false, abort: null, chapterName: "chapter"
+};
+var IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+
+/* ---------------- helpers ---------------- */
+function clamp(v,a,b){ return Math.min(b, Math.max(a, v)); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function natural(a,b){ return a.localeCompare(b, undefined, {numeric:true, sensitivity:"base"}); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+var toastTimer = null;
+function toast(msg, isErr){
+  var t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = ""; }, isErr ? 6500 : 4200);
+}
+function log(msg, cls){
+  var li = document.createElement("li");
+  if (cls) li.className = cls;
+  li.textContent = msg;
+  var box = $("log");
+  box.appendChild(li);
+  while (box.children.length > 40) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+function setStatus(id, msg, cls){
+  var el = $(id);
+  el.textContent = msg || "";
+  el.className = "status-line" + (cls ? " " + cls : "");
+}
+function showProgress(frac){ /* null = hide, -1 = indeterminate */
+  var p = $("progress"), bar = $("progressBar");
+  if (frac === null){ p.style.display = "none"; p.className = "progress"; return; }
+  p.style.display = "block";
+  if (frac < 0){ p.className = "progress indet"; bar.style.width = ""; }
+  else { p.className = "progress"; bar.style.width = Math.round(clamp(frac,0,1)*100) + "%"; }
+}
+function cleanKey(raw){
+  return String(raw||"").replace(/[\s"'`]+/g, "").trim();
+}
+function getKey(){ return cleanKey($("apiKey").value); }
+function getModel(){ return ($("model").value || "gemini-3.5-flash").trim().replace(/^models\//,""); }
+function refreshKeyDot(){
+  var has = getKey().length > 10;
+  $("keyDot").className = "key-dot" + (has ? " on" : "");
+}
+function page(){ return state.pages[state.cur] || null; }
+function selBubble(){
+  var p = page(); if (!p) return null;
+  for (var i=0;i<p.bubbles.length;i++) if (p.bubbles[i].id === state.sel) return p.bubbles[i];
+  return null;
+}
+function isHex(c){ return /^#[0-9a-fA-F]{6}$/.test(String(c||"")); }
+function luminance(hex){
+  var n = parseInt(hex.slice(1), 16);
+  var r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  return (0.299*r + 0.587*g + 0.114*b) / 255;
+}
+function contrastText(fill){ return luminance(fill) > 0.55 ? "#141419" : "#ffffff"; }
+
+/* ---------------- loading files ---------------- */
+function loadImage(url){
+  return new Promise(function(res, rej){
+    var img = new Image();
+    img.onload = function(){ res(img); };
+    img.onerror = function(){ rej(new Error("الصورة مش راضية تفتح")); };
+    img.src = url;
+  });
+}
+function addPage(blob, name){
+  var url = URL.createObjectURL(blob);
+  return loadImage(url).then(function(img){
+    state.pages.push({
+      name: name, url: url, img: img, w: img.naturalWidth, h: img.naturalHeight,
+      bubbles: [], status: "idle", error: ""
+    });
+  });
+}
+function baseName(name){ return name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]+/g," ").trim() || "chapter"; }
+
+function handleFiles(files){
+  if (!files || !files.length) return;
+  if (typeof JSZip === "undefined" && files.some(function(f){ return /\.(cbz|zip)$/i.test(f.name); })){
+    toast("مكتبة فك الضغط لسه بتحمّل، استنى ثواني وجرّب تاني.", true);
+    return;
+  }
+  state.pages.forEach(function(p){ URL.revokeObjectURL(p.url); });
+  state.pages = []; state.cur = 0; state.sel = null;
+  $("log").innerHTML = "";
+  setStatus("translateStatus", "بيفتح الملف…");
+  showProgress(-1);
+  var list = Array.prototype.slice.call(files);
+  var chain = Promise.resolve();
+  var skipped = [];
+  list.forEach(function(file){
+    chain = chain.then(function(){
+      if (/\.(cbz|zip)$/i.test(file.name)){
+        state.chapterName = baseName(file.name);
+        return JSZip.loadAsync(file).then(function(zip){
+          var entries = [];
+          zip.forEach(function(path, entry){
+            if (!entry.dir && IMG_EXT.test(path) && path.indexOf("__MACOSX") === -1) entries.push(entry);
+          });
+          entries.sort(function(a,b){ return natural(a.name, b.name); });
+          var c = Promise.resolve();
+          entries.forEach(function(entry){
+            c = c.then(function(){
+              return entry.async("blob").then(function(blob){
+                return addPage(blob, entry.name.split("/").pop());
+              });
+            });
+          });
+          return c;
+        });
+      }
+      if (IMG_EXT.test(file.name) || /^image\//.test(file.type)){
+        if (list.length === 1) state.chapterName = baseName(file.name);
+        return addPage(file, file.name);
+      }
+      skipped.push(file.name);
+      return null;
+    });
+  });
+  chain.then(function(){
+    showProgress(null);
+    setStatus("translateStatus", "");
+    if (!state.pages.length){
+      toast("ملقيتش صور جوّه الملف. جرّب CBZ أو ZIP فيه صور، أو صور على طول.", true);
+      render();
+      return;
+    }
+    if (skipped.length) toast("اتفتح " + state.pages.length + " صفحة. ملفات اتخطّت: " + skipped.join("، "));
+    else toast("اتفتح " + state.pages.length + " صفحة. حط مفتاح Gemini وترجم صفحة واحدة الأول.");
+    render();
+  }).catch(function(err){
+    showProgress(null);
+    setStatus("translateStatus", "");
+    toast("حصلت مشكلة وأنا بفتح الملف: " + (err && err.message ? err.message : err), true);
+    render();
+  });
+}
+
+/* ---------------- demo page ---------------- */
+function makeDemo(){
+  var c = document.createElement("canvas");
+  c.width = 900; c.height = 1300;
+  var x = c.getContext("2d");
+  var sky = x.createLinearGradient(0,0,0,1300);
+  sky.addColorStop(0,"#bcd7f0"); sky.addColorStop(0.55,"#e8eef4"); sky.addColorStop(1,"#d8d3c8");
+  x.fillStyle = sky; x.fillRect(0,0,900,1300);
+  x.fillStyle = "#8fa3b8";
+  [[0,520,180,780],[660,460,240,840],[120,640,140,660],[560,600,150,700]].forEach(function(r){
+    x.fillRect(r[0],r[1],r[2],r[3]);
+  });
+  x.fillStyle = "rgba(255,255,255,.75)";
+  for (var i=0;i<60;i++) x.fillRect(20+((i*137)%860), 500+((i*89)%700), 26, 34);
+  x.fillStyle = "#5b6672"; x.fillRect(0,1120,900,180);
+  /* two simple figures */
+  function figure(cx, coat, skin){
+    x.fillStyle = coat;
+    x.beginPath(); x.moveTo(cx-70,1120); x.lineTo(cx-42,760); x.lineTo(cx+42,760); x.lineTo(cx+70,1120); x.closePath(); x.fill();
+    x.fillStyle = skin; x.beginPath(); x.arc(cx,690,58,0,Math.PI*2); x.fill();
+    x.fillStyle = "#22242a"; x.beginPath(); x.arc(cx,662,60,Math.PI,Math.PI*2); x.fill();
+    x.fillRect(cx-60,650,120,26);
+  }
+  figure(300, "#2c3e63", "#f2c9a0");
+  figure(620, "#7a2430", "#e8b48c");
+  x.strokeStyle = "#141419"; x.lineWidth = 10; x.strokeRect(5,5,890,1290);
+  function bubble(cx, cy, rx, ry, lines){
+    x.fillStyle = "#ffffff"; x.strokeStyle = "#141419"; x.lineWidth = 5;
+    x.beginPath(); x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); x.fill(); x.stroke();
+    x.fillStyle = "#141419"; x.font = "800 34px Arial"; x.textAlign = "center"; x.textBaseline = "middle";
+    lines.forEach(function(ln, i){ x.fillText(ln, cx, cy + (i-(lines.length-1)/2)*42); });
+  }
+  bubble(255, 190, 215, 105, ["I'm not a player", "anymore..."]);
+  bubble(650, 360, 225, 105, ["Then prove it.", "One last match!"]);
+  bubble(450, 1010, 265, 95, ["Fine. But don't cry", "when you lose."]);
+  c.toBlob(function(blob){
+    state.pages.forEach(function(p){ URL.revokeObjectURL(p.url); });
+    state.pages = []; state.cur = 0; state.sel = null;
+    state.chapterName = "صفحة-تجريبية";
+    addPage(blob, "demo.jpg").then(function(){
+      var p = state.pages[0];
+      p.status = "done";
+      p.bubbles = [
+        mkBubble({x:40/900, y:85/1300, w:430/900, h:210/1300,
+          original:"I'm not a player anymore...", translation:"أنا مبقتش لاعب خلاص..."}),
+        mkBubble({x:425/900, y:255/1300, w:450/900, h:210/1300,
+          original:"Then prove it. One last match!", translation:"طب اثبتلي. ماتش أخير واحد!"}),
+        mkBubble({x:185/900, y:915/1300, w:530/900, h:190/1300,
+          original:"Fine. But don't cry when you lose.", translation:"ماشي. بس متعيّطش لما تخسر."})
+      ];
+      render();
+      toast("دي صفحة تجريبية والترجمة راكبة عليها كمثال. عدّل أي فقاعة، أو ارفع فصل حقيقي وترجمه بمفتاحك.");
+    });
+  }, "image/jpeg", 0.92);
+}
+function mkBubble(o){
+  return {
+    id: uid++, x:o.x, y:o.y, w:o.w, h:o.h,
+    original: o.original||"", translation: o.translation||"",
+    fill: isHex(o.fill) ? o.fill : "#ffffff",
+    textColor: isHex(o.textColor) ? o.textColor : "",
+    fillMode: o.fillMode || "solid",
+    fontScale: o.fontScale || 1, manual: !!o.manual
+  };
+}
+
+/* ---------------- rendering ---------------- */
+function render(){
+  var has = state.pages.length > 0;
+  $("empty").hidden = has;
+  $("app").hidden = !has;
+  if (!has) return;
+  var p = page();
+  $("chapterName").textContent = state.chapterName;
+  var done = state.pages.filter(function(q){ return q.status==="done"; }).length;
+  $("chapterMeta").textContent = state.pages.length + " صفحة · اترجم منها " + done;
+  $("exportMeta").textContent = done === state.pages.length
+    ? "كل الصفحات مترجمة، والتصدير هيطلع بالعربي راكب مكان الأصلي."
+    : "اترجم " + done + " من " + state.pages.length + " صفحة. اللي لسه مترجمش هيتصدّر زي ما هو.";
+  $("pageCount").textContent = "صفحة " + (state.cur+1) + " من " + state.pages.length;
+  $("prevBtn").disabled = state.cur === 0;
+  $("nextBtn").disabled = state.cur >= state.pages.length - 1;
+  var img = $("pageImg");
+  if (img.getAttribute("src") !== p.url) img.src = p.url;
+  img.alt = "صفحة " + (state.cur+1) + ": " + p.name;
+  $("toggleArBtn").setAttribute("aria-pressed", state.showAr ? "true" : "false");
+  $("toggleArBtn").textContent = state.showAr ? "العربي" : "الأصلي";
+  renderBubbles();
+  renderThumbs();
+  renderEditor();
+}
+function renderThumbs(){
+  var box = $("thumbs");
+  box.innerHTML = "";
+  state.pages.forEach(function(p, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "thumb" + (i === state.cur ? " cur" : "");
+    b.setAttribute("aria-label", "صفحة " + (i+1));
+    var badge = p.status === "done" ? "اترجم" : p.status === "error" ? "خطأ" : p.status === "busy" ? "بيترجم" : (i+1);
+    b.innerHTML = '<img alt="" src="' + p.url + '"><span class="badge ' +
+      (p.status==="idle" ? "" : p.status) + '">' + badge + "</span>";
+    b.addEventListener("click", function(){ goTo(i); });
+    box.appendChild(b);
+  });
+}
+function goTo(i){
+  state.cur = clamp(i, 0, state.pages.length-1);
+  state.sel = null;
+  render();
+}
+function bubbleEl(b, idx){
+  var el = document.createElement("div");
+  el.className = "bubble" + (b.id === state.sel ? " sel" : "");
+  el.dataset.id = b.id;
+  el.style.left = (b.x*100) + "%";
+  el.style.top = (b.y*100) + "%";
+  el.style.width = (b.w*100) + "%";
+  el.style.height = (b.h*100) + "%";
+  el.style.background = b.fillMode === "none" ? "transparent" : b.fill;
+  el.style.color = b.textColor || contrastText(b.fill);
+  el.innerHTML = '<span class="num">' + (idx+1) + '</span><span class="txt" dir="rtl">' +
+    esc(b.translation || b.original || "…") + '</span><span class="handle"></span>';
+  return el;
+}
+function renderBubbles(){
+  var p = page(), ov = $("overlay");
+  ov.innerHTML = "";
+  if (!p || !state.showAr) return;
+  p.bubbles.forEach(function(b, i){ ov.appendChild(bubbleEl(b, i)); });
+  requestAnimationFrame(fitAllBubbles);
+}
+function fitBubbleEl(el, b){
+  var txt = el.querySelector(".txt");
+  if (!txt) return;
+  var w = el.clientWidth, h = el.clientHeight;
+  if (!w || !h) return;
+  var maxW = w * 0.9, maxH = h * 0.88;
+  var lo = 7, hi = Math.max(10, Math.min(64, h * 0.62)) * (b.fontScale || 1);
+  hi = Math.max(hi, 10);
+  for (var i=0;i<16;i++){
+    var mid = (lo+hi)/2;
+    txt.style.fontSize = mid + "px";
+    if (txt.scrollHeight <= maxH && txt.scrollWidth <= maxW + 2) lo = mid; else hi = mid;
+  }
+  txt.style.fontSize = Math.max(7, lo) + "px";
+}
+function fitAllBubbles(){
+  var p = page(); if (!p) return;
+  var els = $("overlay").children;
+  for (var i=0;i<els.length && i<p.bubbles.length;i++) fitBubbleEl(els[i], p.bubbles[i]);
+}
+function refreshBubbleEl(b){
+  var ov = $("overlay"), els = ov.children, p = page();
+  for (var i=0;i<els.length;i++){
+    if (Number(els[i].dataset.id) === b.id){
+      var fresh = bubbleEl(b, p.bubbles.indexOf(b));
+      ov.replaceChild(fresh, els[i]);
+      fitBubbleEl(fresh, b);
+      return;
+    }
+  }
+  renderBubbles();
+}
+</script>
+<script>
+"use strict";
+/* ---------------- bubble editor ---------------- */
+function renderEditor(){
+  var p = page();
+  var list = $("bubbleList"), ed = $("editor");
+  list.innerHTML = ""; ed.innerHTML = "";
+  if (!p) return;
+  $("bubbleCount").textContent = p.bubbles.length ? "(" + p.bubbles.length + ")" : "";
+  p.bubbles.forEach(function(b, i){
+    var chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip" + (b.id === state.sel ? " sel" : "");
+    chip.textContent = "فقاعة " + (i+1);
+    chip.addEventListener("click", function(){ selectBubble(b.id, true); });
+    list.appendChild(chip);
+  });
+  var b = selBubble();
+  if (!b){
+    ed.innerHTML = '<div class="empty-note">' + (p.bubbles.length
+      ? "اختار فقاعة من اللي فوق أو دوس عليها في الصفحة عشان تعدّل نصها ومكانها ولونها."
+      : "الصفحة دي لسه مفيهاش فقاعات. ترجمها بـ Gemini، أو ارسم فقاعة بإيدك واكتب ترجمتها.") + "</div>";
+    return;
+  }
+  var idx = p.bubbles.indexOf(b);
+  function pct(v){ return Math.round(v*100); }
+  ed.innerHTML =
+    '<div class="field"><label for="edOriginal">النص الأصلي — فقاعة ' + (idx+1) + '</label>' +
+    '<textarea id="edOriginal" dir="auto">' + esc(b.original) + "</textarea></div>" +
+    '<div class="row" style="margin-top:8px">' +
+      '<button class="btn small" id="freeTranslateBtn" type="button">ترجم النص ده مجانًا من غير مفتاح</button>' +
+    "</div>" +
+    '<div class="field"><label for="edTranslation">الترجمة العربية اللي هتظهر في الفقاعة</label>' +
+    '<textarea id="edTranslation" dir="rtl">' + esc(b.translation) + "</textarea></div>" +
+    '<div class="sliders">' +
+      slider("edX","المكان أفقيًا",pct(b.x),0,98) +
+      slider("edY","المكان رأسيًا",pct(b.y),0,98) +
+      slider("edW","العرض",pct(b.w),4,100) +
+      slider("edH","الارتفاع",pct(b.h),3,100) +
+      slider("edFont","حجم الخط",Math.round((b.fontScale||1)*100),50,220) +
+    "</div>" +
+    '<div class="field"><label for="edFillMode">ملء الفقاعة (مسح النص الأصلي)</label>' +
+    '<select id="edFillMode">' +
+      '<option value="solid"' + (b.fillMode==="solid"?" selected":"") + ">لون ثابت يغطي الأصلي</option>" +
+      '<option value="none"' + (b.fillMode==="none"?" selected":"") + ">من غير ملء (الأصلي هيبان)</option>" +
+    "</select></div>" +
+    '<div class="swatches"><span class="small-text muted" style="font-weight:700">لون الملء</span>' +
+      '<input type="color" id="edFill" value="' + esc(b.fill) + '" aria-label="لون ملء الفقاعة">' +
+      swatch("#ffffff") + swatch("#141419") + swatch("#f7e8c9") + swatch("#cfe3f7") +
+      '<button class="btn small" id="sampleBtn" type="button">لون الصفحة</button>' +
+    "</div>" +
+    '<div class="swatches"><span class="small-text muted" style="font-weight:700">لون الخط</span>' +
+      '<input type="color" id="edTextColor" value="' + esc(b.textColor || contrastText(b.fill)) + '" aria-label="لون خط الترجمة">' +
+      '<button class="btn small" id="autoTextBtn" type="button">تلقائي حسب الملء</button>' +
+    "</div>" +
+    '<div class="row" style="margin-top:16px">' +
+      '<button class="btn small" id="dupBtn" type="button">انسخ الفقاعة</button>' +
+      '<button class="btn small danger" id="delBtn" type="button">امسح الفقاعة</button>' +
+    "</div>";
+
+  function slider(id, label, val, min, max){
+    return '<div class="field"><label for="' + id + '">' + label +
+      ' <output id="' + id + 'Out">' + val + (id==="edFont" ? "%" : "%") + "</output></label>" +
+      '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" value="' + val + '"></div>';
+  }
+  function swatch(color){
+    return '<button type="button" class="swatch" data-color="' + color +
+      '" style="background:' + color + '" aria-label="ملء ' + color + '"></button>';
+  }
+
+  $("edOriginal").addEventListener("input", function(e){ b.original = e.target.value; });
+  $("edTranslation").addEventListener("input", function(e){
+    b.translation = e.target.value; refreshBubbleEl(b);
+  });
+  [["edX","x"],["edY","y"],["edW","w"],["edH","h"]].forEach(function(pair){
+    $(pair[0]).addEventListener("input", function(e){
+      b[pair[1]] = clamp(Number(e.target.value)/100, 0.01, 1);
+      b.x = clamp(b.x, 0, 1-b.w); b.y = clamp(b.y, 0, 1-b.h);
+      $(pair[0]+"Out").textContent = e.target.value + "%";
+      refreshBubbleEl(b);
+    });
+  });
+  $("edFont").addEventListener("input", function(e){
+    b.fontScale = Number(e.target.value)/100;
+    $("edFontOut").textContent = e.target.value + "%";
+    refreshBubbleEl(b);
+  });
+  $("edFillMode").addEventListener("change", function(e){
+    b.fillMode = e.target.value; refreshBubbleEl(b);
+  });
+  $("edFill").addEventListener("input", function(e){
+    b.fill = e.target.value; b.fillMode = "solid"; refreshBubbleEl(b);
+  });
+  Array.prototype.forEach.call(ed.querySelectorAll(".swatch"), function(sw){
+    sw.addEventListener("click", function(){
+      b.fill = sw.dataset.color; b.fillMode = "solid";
+      renderBubbles(); renderEditor();
+    });
+  });
+  $("sampleBtn").addEventListener("click", function(){
+    b.fill = sampleFillColor(p, b); b.fillMode = "solid";
+    renderBubbles(); renderEditor();
+    toast("اتاخد لون خلفية الفقاعة من الصفحة نفسها.");
+  });
+  $("edTextColor").addEventListener("input", function(e){
+    b.textColor = e.target.value; refreshBubbleEl(b);
+  });
+  $("autoTextBtn").addEventListener("click", function(){
+    b.textColor = ""; renderBubbles(); renderEditor();
+  });
+  $("delBtn").addEventListener("click", function(){
+    p.bubbles = p.bubbles.filter(function(q){ return q.id !== b.id; });
+    state.sel = null; render();
+    toast("اتمسحت الفقاعة.");
+  });
+  $("dupBtn").addEventListener("click", function(){
+    var copy = mkBubble({x:clamp(b.x+0.03,0,0.9), y:clamp(b.y+0.03,0,0.9), w:b.w, h:b.h,
+      original:b.original, translation:b.translation, fill:b.fill,
+      textColor:b.textColor, fillMode:b.fillMode, fontScale:b.fontScale, manual:true});
+    p.bubbles.push(copy); state.sel = copy.id; render();
+  });
+  $("freeTranslateBtn").addEventListener("click", function(){
+    var btn = this;
+    var text = ($("edOriginal").value || "").trim();
+    if (!text){ toast("اكتب النص الأصلي الأول.", true); return; }
+    btn.disabled = true; btn.textContent = "بيترجم…";
+    freeTranslate(text).then(function(ar){
+      b.translation = ar;
+      $("edTranslation").value = ar;
+      refreshBubbleEl(b);
+      toast("اتترجمت مجانًا. راجعها وعدّلها لو محتاجة.");
+    }).catch(function(err){
+      toast("الترجمة المجانية فشلت: " + err.message + " جرّب تاني أو استخدم Gemini.", true);
+    }).then(function(){
+      btn.disabled = false; btn.textContent = "ترجم النص ده مجانًا من غير مفتاح";
+    });
+  });
+}
+function selectBubble(id, scroll){
+  state.sel = id;
+  renderBubbles();
+  renderEditor();
+  if (scroll && window.innerWidth < 920){
+    $("editor").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+}
+
+/* sample the bubble background colour from its border pixels */
+function sampleFillColor(p, b){
+  try{
+    var c = document.createElement("canvas");
+    var W = 120, H = Math.max(20, Math.round(120 * (b.h*p.h) / Math.max(1,(b.w*p.w))));
+    c.width = W; c.height = H;
+    var x = c.getContext("2d", {willReadFrequently:true});
+    x.drawImage(p.img, b.x*p.w, b.y*p.h, b.w*p.w, b.h*p.h, 0, 0, W, H);
+    var data = x.getImageData(0,0,W,H).data;
+    var rs=[], gs=[], bs=[];
+    function push(px, py){
+      var i = (py*W+px)*4;
+      rs.push(data[i]); gs.push(data[i+1]); bs.push(data[i+2]);
+    }
+    for (var i=0;i<W;i+=3){ push(i,1); push(i,H-2); }
+    for (var j=0;j<H;j+=3){ push(1,j); push(W-2,j); }
+    function med(a){ a.sort(function(m,n){return m-n;}); return a[Math.floor(a.length/2)]; }
+    function hex(v){ return ("0"+v.toString(16)).slice(-2); }
+    return "#" + hex(med(rs)) + hex(med(gs)) + hex(med(bs));
+  }catch(e){ return "#ffffff"; }
+}
+
+/* ---------------- pointer: move / resize / draw ---------------- */
+(function(){
+  var stage = $("stage"), drag = null;
+  function rel(e){
+    var r = stage.getBoundingClientRect();
+    return { x: clamp((e.clientX-r.left)/r.width,0,1), y: clamp((e.clientY-r.top)/r.height,0,1) };
+  }
+  stage.addEventListener("pointerdown", function(e){
+    var p = page(); if (!p) return;
+    var pt = rel(e);
+    if (state.drawMode){
+      drag = {type:"draw", x0:pt.x, y0:pt.y};
+      stage.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
+    var handle = e.target.closest ? e.target.closest(".handle") : null;
+    var el = e.target.closest ? e.target.closest(".bubble") : null;
+    if (el){
+      var b = null;
+      p.bubbles.forEach(function(q){ if (q.id === Number(el.dataset.id)) b = q; });
+      if (!b) return;
+      if (state.sel !== b.id) selectBubble(b.id, false);
+      drag = handle
+        ? {type:"resize", b:b, x0:pt.x, y0:pt.y, w0:b.w, h0:b.h}
+        : {type:"move", b:b, dx:pt.x-b.x, dy:pt.y-b.y, moved:false};
+      stage.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    } else {
+      state.sel = null; renderBubbles(); renderEditor();
+    }
+  });
+  stage.addEventListener("pointermove", function(e){
+    if (!drag) return;
+    var pt = rel(e), p = page();
+    if (drag.type === "draw"){
+      var box = $("drawBox");
+      box.style.display = "block";
+      box.style.left = Math.min(drag.x0,pt.x)*100 + "%";
+      box.style.top = Math.min(drag.y0,pt.y)*100 + "%";
+      box.style.width = Math.abs(pt.x-drag.x0)*100 + "%";
+      box.style.height = Math.abs(pt.y-drag.y0)*100 + "%";
+    } else if (drag.type === "move"){
+      drag.b.x = clamp(pt.x - drag.dx, 0, 1-drag.b.w);
+      drag.b.y = clamp(pt.y - drag.dy, 0, 1-drag.b.h);
+      drag.moved = true;
+      refreshBubbleEl(drag.b);
+    } else if (drag.type === "resize"){
+      drag.b.w = clamp(drag.w0 + (pt.x-drag.x0), 0.05, 1-drag.b.x);
+      drag.b.h = clamp(drag.h0 + (pt.y-drag.y0), 0.03, 1-drag.b.y);
+      refreshBubbleEl(drag.b);
+    }
+  });
+  function end(e){
+    if (!drag) return;
+    var p = page();
+    if (drag.type === "draw"){
+      var pt = rel(e);
+      $("drawBox").style.display = "none";
+      var x = Math.min(drag.x0,pt.x), y = Math.min(drag.y0,pt.y);
+      var w = Math.abs(pt.x-drag.x0), h = Math.abs(pt.y-drag.y0);
+      setDrawMode(false);
+      if (w > 0.04 && h > 0.025 && p){
+        var b = mkBubble({x:x, y:y, w:w, h:h, manual:true});
+        b.fill = sampleFillColor(p, b);
+        p.bubbles.push(b);
+        state.sel = b.id;
+        render();
+        toast("اتعملت فقاعة جديدة. اكتب النص الأصلي وترجمها مجانًا أو اكتب العربي بنفسك.");
+        var t = $("edOriginal"); if (t) t.focus();
+      }
+    } else if (p) {
+      renderEditor();
+    }
+    drag = null;
+  }
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", function(){ drag = null; $("drawBox").style.display="none"; });
+})();
+function setDrawMode(on){
+  state.drawMode = on;
+  $("drawBtn").setAttribute("aria-pressed", on ? "true" : "false");
+  $("stage").className = on ? "draw" : "";
+  if (on) toast("اسحب على الصفحة حوالين الفقاعة اللي عايز تضيفها.");
+}
+</script>
+<script>
+"use strict";
+/* ---------------- Gemini ---------------- */
+function geminiPrompt(){
+  var dialect = $("dialect").value === "fusha"
+    ? "simple, clear Modern Standard Arabic (فصحى بسيطة)"
+    : "natural Egyptian Arabic dialect (عربي مصري طبيعي زي ما الناس بتتكلم), keeping the tone, jokes and emotion of the original";
+  var glossary = $("glossary").value.trim();
+  return [
+    "You are a professional manga/manhwa/comic translator. Look at this page image.",
+    "Find EVERY speech bubble, thought bubble, narration box and caption that contains readable dialogue or narration text.",
+    "Skip sound effects drawn as artwork, watermarks, page numbers, credits and logos.",
+    "For each bubble return:",
+    "- x_min, y_min, x_max, y_max: the bounding box of the whole bubble (not just the letters), as integers from 0 to 1000 relative to the image width and height.",
+    "- original: the exact text inside, in its original language, lines joined with spaces.",
+    "- translation: the translation into " + dialect + ". Translate meaning naturally, never word by word. Keep names consistent.",
+    "- fill: the background colour of the bubble as #rrggbb (usually #ffffff).",
+    "Order bubbles in reading order (top to bottom; right to left for manga, left to right for manhwa/webtoon).",
+    glossary ? "Use these fixed name translations:\n" + glossary : "",
+    'Reply with JSON only, exactly this shape: {"bubbles":[{"x_min":0,"y_min":0,"x_max":0,"y_max":0,"original":"","translation":"","fill":"#ffffff"}]}',
+    'If there is no dialogue text, reply {"bubbles":[]}.'
+  ].filter(Boolean).join("\n");
+}
+function sliceBase64(p, y0, y1){
+  /* keep the upload small so it survives a slow phone connection:
+     ~1080px wide at q0.78 first, and if that is still heavy (busy
+     colour page) redo it narrower and more compressed */
+  function encode(maxW, quality){
+    var scale = Math.min(1, maxW / p.w);
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(p.w * scale));
+    c.height = Math.max(1, Math.round((y1-y0) * scale));
+    var x = c.getContext("2d");
+    x.fillStyle = "#ffffff"; x.fillRect(0,0,c.width,c.height);
+    x.drawImage(p.img, 0, y0, p.w, y1-y0, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", quality).split(",")[1];
+  }
+  var data = encode(1080, 0.78);
+  if (data.length > 1100000) data = encode(896, 0.66);
+  if (data.length > 1100000) data = encode(768, 0.58);
+  return data;
+}
+function pageSlices(p){
+  var ratio = p.h / p.w;
+  if (ratio <= 2.4) return [{y0:0, y1:p.h}];
+  var sliceH = Math.round(p.w * 1.7), overlap = Math.round(p.w * 0.14), out = [], y = 0;
+  while (y < p.h){
+    out.push({y0:y, y1:Math.min(p.h, y+sliceH)});
+    if (y + sliceH >= p.h) break;
+    y += sliceH - overlap;
+  }
+  return out;
+}
+function friendlyGoogleError(status, gErr){
+  var msg = (gErr && gErr.message) || "";
+  var code = (gErr && gErr.status) || "";
+  var raw = "";
+  try { raw = JSON.stringify(gErr || {}); } catch(e){}
+  var head;
+  if (/ACCESS_TOKEN_TYPE_UNSUPPORTED|API_KEY_SERVICE_BLOCKED/.test(raw))
+    head = "Google رفض نوع المفتاح ده (" + status + "). المفاتيح الجديدة اللي بتبدأ بـ AQ. المفروض تشتغل هنا، فلو الرسالة دي اتكررت اعمل مفتاح جديد من Google AI Studio (يفضّل في مشروع جديد) والصقه تاني.";
+  else if (status === 400 && /API key not valid/i.test(msg))
+    head = "Google بيقول إن المفتاح مش صالح. اتأكد إنك لصقت المفتاح كامل من AI Studio.";
+  else if (status === 400)
+    head = "Google رفض الطلب (400). غالبًا الموديل أو صيغة الطلب فيها مشكلة.";
+  else if (status === 401 || status === 403)
+    head = "المفتاح مرفوض أو مقيّد (" + status + "). ممكن يكون مقيّد بموقع أو خدمة معينة، أو خدمة Gemini مش مفعّلة عليه. ده مش معناه بالضرورة إن المفتاح غلط.";
+  else if (status === 404)
+    head = "الموديل «" + getModel() + "» مش موجود أو مش متاح لمفتاحك (404). جرّب موديل تاني من الإعدادات زي gemini-2.5-flash.";
+  else if (status === 429)
+    head = "حصّة Gemini خلصت أو الطلبات كتير بسرعة (429). استنى شوية وجرّب تاني.";
+  else if (status >= 500)
+    head = "Google عنده مشكلة مؤقتة (" + status + "). جرّب تاني بعد شوية.";
+  else head = "Google رجّع خطأ (" + status + (code ? " " + code : "") + ").";
+  return head + (msg ? "\nنص رسالة Google: " + msg : "");
+}
+function keyTypeLabel(key){
+  if (key.indexOf("AQ.") === 0) return "AQ. (مفتاح جديد)";
+  if (key.indexOf("AIza") === 0) return "AIza (مفتاح قديم)";
+  return "other prefix";
+}
+/* low thinking = much faster replies; field name differs by model family */
+function thinkingConfig(){
+  var m = getModel();
+  if (/^gemini-3/.test(m)) return {thinkingLevel: "low"};
+  if (/^gemini-2\.5-flash/.test(m)) return {thinkingBudget: 512};
+  if (/^gemini-2\.5-pro/.test(m)) return {thinkingBudget: 128};
+  return null;
+}
+function geminiFetch(path, options, timeoutMs){
+  var ctrl = new AbortController();
+  state.abort = ctrl;
+  var timedOut = false;
+  var timer = setTimeout(function(){ timedOut = true; ctrl.abort(); }, timeoutMs || 120000);
+  options = options || {};
+  options.signal = ctrl.signal;
+  /* auth keys (AQ.…) and standard keys (AIza…) both go in x-goog-api-key
+     on the native endpoint; never add an Authorization: Bearer header,
+     Google rejects AQ. keys sent that way */
+  options.headers = Object.assign(
+    {"Content-Type":"application/json", "x-goog-api-key": getKey()}, options.headers || {});
+  return fetch("https://generativelanguage.googleapis.com/v1beta/" + path, options)
+    .then(function(res){
+      clearTimeout(timer);
+      return res.text().then(function(text){
+        var json = null;
+        try { json = JSON.parse(text); } catch(e){}
+        if (!res.ok){
+          var gErr = json && json.error ? json.error : {message: text.slice(0,300)};
+          var err = new Error(friendlyGoogleError(res.status, gErr));
+          err.httpStatus = res.status;
+          err.google = gErr;
+          err.kind = "http";
+          throw err;
+        }
+        return json;
+      });
+    })
+    .catch(function(err){
+      clearTimeout(timer);
+      if (err && err.kind) throw err;
+      var out;
+      if (err && err.name === "AbortError" && state.cancel && !timedOut){
+        out = new Error("اتوقفت الترجمة بناءً على طلبك.");
+        out.kind = "cancel";
+      } else if (err && err.name === "AbortError"){
+        out = new Error("الطلب أخد وقت طويل واتوقف. اتأكد من النت وجرّب صفحة واحدة تاني.");
+        out.kind = "timeout";
+      } else if (err instanceof TypeError){
+        out = new Error("مقدرتش أوصل لـ Google. اتأكد من النت وجرّب تاني. (" + err.message + ")");
+        out.kind = "network";
+      } else {
+        throw err;
+      }
+      throw out;
+    });
+}
+/* one automatic retry when the connection itself fails (timeout/network),
+   never on an HTTP answer from Google and never after the user cancels */
+function geminiFetchRetry(path, options, timeoutMs, onRetry){
+  return geminiFetch(path, options, timeoutMs).catch(function(err){
+    if (state.cancel || (err.kind !== "timeout" && err.kind !== "network")){
+      err.attempts = 1;
+      throw err;
+    }
+    if (onRetry) onRetry(err);
+    return sleep(2500).then(function(){
+      if (state.cancel){
+        var c = new Error("اتوقفت الترجمة بناءً على طلبك.");
+        c.kind = "cancel"; c.attempts = 1;
+        throw c;
+      }
+      return geminiFetch(path, options, timeoutMs).catch(function(err2){
+        err2.attempts = 2;
+        throw err2;
+      });
+    });
+  });
+}
+function parseBubblesJson(text){
+  if (!text) throw new Error("Gemini رجّع رد فاضي. جرّب تاني.");
+  var cleaned = text.replace(/```(?:json)?/gi, "").trim();
+  var start = cleaned.search(/[\[{]/);
+  if (start > 0) cleaned = cleaned.slice(start);
+  var end = Math.max(cleaned.lastIndexOf("}"), cleaned.lastIndexOf("]"));
+  if (end >= 0) cleaned = cleaned.slice(0, end+1);
+  var data;
+  try { data = JSON.parse(cleaned); }
+  catch(e){ throw new Error("رد Gemini مكنش JSON سليم. جرّب تاني، ولو اتكررت جرّب موديل تاني."); }
+  var arr = Array.isArray(data) ? data : (data.bubbles || data.items || []);
+  if (!Array.isArray(arr)) throw new Error("رد Gemini مفيهوش قائمة فقاعات. جرّب تاني.");
+  return arr;
+}
+function normalizeBubble(raw, p, slice){
+  var x0 = Number(raw.x_min), y0 = Number(raw.y_min), x1 = Number(raw.x_max), y1 = Number(raw.y_max);
+  if ([x0,y0,x1,y1].some(function(v){ return !isFinite(v); })) return null;
+  var scale = Math.max(x0,y0,x1,y1) <= 1.5 ? 1000 : 1;
+  x0*=scale; y0*=scale; x1*=scale; y1*=scale;
+  if (x1 < x0){ var t=x0; x0=x1; x1=t; }
+  if (y1 < y0){ var t2=y0; y0=y1; y1=t2; }
+  var sliceH = slice.y1 - slice.y0;
+  var b = mkBubble({
+    x: clamp(x0/1000, 0, 0.98),
+    y: clamp((slice.y0 + (y0/1000)*sliceH) / p.h, 0, 0.98),
+    w: clamp((x1-x0)/1000, 0.05, 1),
+    h: clamp(((y1-y0)/1000)*sliceH / p.h, 0.025, 1),
+    original: String(raw.original || "").trim(),
+    translation: String(raw.translation || raw.arabic || "").trim(),
+    fill: isHex(raw.fill) ? raw.fill : "#ffffff"
+  });
+  b.w = Math.min(b.w, 1-b.x); b.h = Math.min(b.h, 1-b.y);
+  if (!b.translation && !b.original) return null;
+  /* trust the page itself for the fill colour when it clearly differs */
+  var sampled = sampleFillColor(p, b);
+  if (Math.abs(luminance(sampled) - luminance(b.fill)) > 0.25) b.fill = sampled;
+  return b;
+}
+function dedupe(bubbles){
+  var out = [];
+  bubbles.forEach(function(b){
+    var dup = out.some(function(q){
+      var cx = Math.abs((b.x+b.w/2)-(q.x+q.w/2)), cy = Math.abs((b.y+b.h/2)-(q.y+q.h/2));
+      return cx < 0.06 && cy < 0.03;
+    });
+    if (!dup) out.push(b);
+  });
+  return out;
+}
+function translatePageWithGemini(p, onSlice, onRetry){
+  var slices = pageSlices(p);
+  var found = [];
+  var chain = Promise.resolve();
+  slices.forEach(function(slice, i){
+    chain = chain.then(function(){
+      if (state.cancel) throw new Error("اتوقفت الترجمة بناءً على طلبك.");
+      if (onSlice) onSlice(i+1, slices.length);
+      var genCfg = {temperature: 0.2, responseMimeType: "application/json"};
+      var think = thinkingConfig();
+      if (think) genCfg.thinkingConfig = think;
+      var body = {
+        contents: [{parts: [
+          {text: geminiPrompt()},
+          {inlineData: {mimeType: "image/jpeg", data: sliceBase64(p, slice.y0, slice.y1)}}
+        ]}],
+        generationConfig: genCfg
+      };
+      /* a page image on a phone connection gets a full 3 minutes,
+         plus one automatic retry if the connection drops or stalls */
+      return geminiFetchRetry("models/" + encodeURIComponent(getModel()) + ":generateContent",
+        {method:"POST", body: JSON.stringify(body)}, 180000, onRetry)
+      .then(function(json){
+        if (json && json.promptFeedback && json.promptFeedback.blockReason)
+          throw new Error("Gemini رفض يترجم الصفحة دي (" + json.promptFeedback.blockReason + "). جرّب صفحة تانية، أو ترجم فقاعاتها يدويًا بالترجمة المجانية.");
+        var cand = json && json.candidates && json.candidates[0];
+        if (cand && cand.finishReason === "SAFETY")
+          throw new Error("Gemini وقّف ترجمة الصفحة دي لأسباب محتوى. ترجم فقاعاتها يدويًا بالترجمة المجانية من تعديل الفقاعة.");
+        var parts = (cand && cand.content && cand.content.parts) || [];
+        var text = parts.map(function(pt){ return pt.text || ""; }).join("");
+        parseBubblesJson(text).forEach(function(raw){
+          var b = normalizeBubble(raw, p, slice);
+          if (b) found.push(b);
+        });
+      });
+    });
+  });
+  return chain.then(function(){ return dedupe(found); });
+}
+function requireKey(){
+  if (getKey().length > 10) return true;
+  $("settings").hidden = false;
+  $("settingsBtn").setAttribute("aria-expanded", "true");
+  window.scrollTo(0, 0);
+  setTimeout(function(){ $("apiKey").focus({preventScroll: true}); }, 450);
+  toast("حط مفتاح Gemini الأول من الإعدادات، وبعدين ترجم.", true);
+  return false;
+}
+function setBusy(on){
+  state.busy = on;
+  $("translatePageBtn").disabled = on;
+  $("translateAllBtn").disabled = on;
+  $("cancelBtn").hidden = !on;
+}
+function applyTranslation(p, bubbles){
+  state.showAr = true;
+  var manual = p.bubbles.filter(function(b){ return b.manual && b.translation; });
+  p.bubbles = bubbles.concat(manual);
+  p.status = "done"; p.error = "";
+}
+function translateCurrent(){
+  var p = page();
+  if (!p || state.busy) return;
+  if (!requireKey()) return;
+  state.cancel = false;
+  setBusy(true);
+  p.status = "busy"; renderThumbs();
+  showProgress(-1);
+  setStatus("translateStatus", "بيبعت الصفحة " + (state.cur+1) + " لـ Gemini…");
+  translatePageWithGemini(p, function(i, n){
+    if (n > 1) setStatus("translateStatus", "صفحة طويلة: بيترجم الجزء " + i + " من " + n + "…");
+  }, function(){
+    setStatus("translateStatus", "الاتصال وقف في المحاولة الأولى، بيحاول تاني لوحده… استنى والشاشة مفتوحة.", "warn");
+    log("صفحة " + (state.cur+1) + ": المحاولة الأولى وقفت، إعادة محاولة تلقائية…", "err");
+  }).then(function(bubbles){
+    applyTranslation(p, bubbles);
+    state.sel = null;
+    setStatus("translateStatus",
+      bubbles.length ? "اتترجمت الصفحة: " + bubbles.length + " فقاعة. راجعها وعدّل أي فقاعة محتاجة."
+                     : "Gemini ملقاش كلام في الصفحة دي. لو فيها كلام، ارسم الفقاعات بإيدك.",
+      bubbles.length ? "ok" : "warn");
+    log("صفحة " + (state.cur+1) + ": اتترجمت (" + bubbles.length + " فقاعة).", "ok");
+  }).catch(function(err){
+    p.status = "error"; p.error = err.message;
+    setStatus("translateStatus", err.message, "err");
+    log("صفحة " + (state.cur+1) + ": " + err.message, "err");
+  }).then(function(){
+    setBusy(false); showProgress(null); render();
+  });
+}
+function translateAll(){
+  if (!state.pages.length || state.busy) return;
+  if (!requireKey()) return;
+  var redo = $("redoAll").checked;
+  var queue = state.pages.map(function(p,i){ return i; })
+    .filter(function(i){ return redo || state.pages[i].status !== "done"; });
+  if (!queue.length){
+    toast("كل الصفحات مترجمة أصلًا. فعّل «إعادة ترجمة» لو عايز تعيدها.");
+    return;
+  }
+  state.cancel = false;
+  setBusy(true);
+  var doneCount = 0, failCount = 0;
+  log("بدأت ترجمة " + queue.length + " صفحة بـ " + getModel() + "…");
+  var chain = Promise.resolve();
+  queue.forEach(function(idx, qi){
+    chain = chain.then(function(){
+      if (state.cancel) return null;
+      var p = state.pages[idx];
+      p.status = "busy";
+      showProgress(qi / queue.length);
+      setStatus("translateStatus", "بيترجم صفحة " + (idx+1) + " (" + (qi+1) + " من " + queue.length + ")…");
+      renderThumbs();
+      function attempt(retried){
+        return translatePageWithGemini(p, null, function(){
+          setStatus("translateStatus", "الاتصال وقف في صفحة " + (idx+1) + "، بيحاول تاني لوحده…", "warn");
+        }).catch(function(err){
+          if (!state.cancel && !retried && err.httpStatus === 429){
+            var m = /retry in ([\d.]+)s/i.exec(err.message);
+            var wait = clamp(m ? Math.ceil(Number(m[1])) : 20, 5, 60);
+            setStatus("translateStatus", "الحصّة وقّفتنا مؤقتًا، مستني " + wait + " ثانية وبعدين هيكمّل صفحة " + (idx+1) + "…", "warn");
+            return sleep(wait*1000).then(function(){
+              if (state.cancel) throw err;
+              return attempt(true);
+            });
+          }
+          throw err;
+        });
+      }
+      return attempt(false).then(function(bubbles){
+        applyTranslation(p, bubbles);
+        doneCount++;
+        log("صفحة " + (idx+1) + ": اتترجمت (" + bubbles.length + " فقاعة).", "ok");
+      }).catch(function(err){
+        if (state.cancel){ p.status = p.bubbles.length ? "done" : "idle"; return; }
+        p.status = "error"; p.error = err.message; failCount++;
+        log("صفحة " + (idx+1) + ": " + err.message, "err");
+      }).then(function(){
+        showProgress((qi+1) / queue.length);
+        renderThumbs();
+        if (idx === state.cur) render();
+      });
+    });
+  });
+  chain.then(function(){
+    setBusy(false);
+    showProgress(null);
+    if (state.cancel) setStatus("translateStatus", "وقّفت الترجمة. اللي اتترجم محفوظ في الصفحة وتقدر تصدّره.", "warn");
+    else if (failCount) setStatus("translateStatus",
+      "خلصت: " + doneCount + " صفحة اتترجمت و" + failCount + " فشلت. شوف السجل تحت وجرّب الفاشلة لوحدها.", "warn");
+    else setStatus("translateStatus", "خلصت ترجمة الفصل كله: " + doneCount + " صفحة. راجع وصدّر.", "ok");
+    render();
+  });
+}
+
+/* ---------------- free single-bubble translation ---------------- */
+function freeTranslate(text){
+  var g = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=" +
+    encodeURIComponent(text);
+  return fetch(g).then(function(r){
+    if (!r.ok) throw new Error("خدمة الترجمة ردت بـ " + r.status);
+    return r.json();
+  }).then(function(j){
+    var out = (j[0] || []).map(function(seg){ return seg[0] || ""; }).join("").trim();
+    if (!out) throw new Error("رد فاضي");
+    return out;
+  }).catch(function(){
+    var m = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=en|ar";
+    return fetch(m).then(function(r){ return r.json(); }).then(function(j){
+      var out = j && j.responseData && j.responseData.translatedText;
+      if (!out || /QUERY LENGTH|INVALID|MYMEMORY WARNING/i.test(out))
+        throw new Error("الخدمتين المجانيتين مش متاحين دلوقتي");
+      return out.trim();
+    });
+  });
+}
+
+/* ---------------- test key ---------------- */
+function showDiag(lines){
+  var d = $("diag");
+  d.textContent = lines.join("\n");
+  d.style.display = "block";
+  $("copyDiagBtn").hidden = false;
+}
+function testKey(){
+  if (!requireKey()) return;
+  var btn = $("testKeyBtn");
+  btn.disabled = true;
+  state.cancel = false;
+  setStatus("keyStatus", "بيختبر المفتاح مع Google…");
+  $("diag").style.display = "none";
+  var model = getModel();
+  /* one tiny text-only request, separate from page translation:
+     no image, low thinking, few output tokens, 60s + one retry */
+  var genCfg = {maxOutputTokens: 64, temperature: 0};
+  var think = thinkingConfig();
+  if (think) genCfg.thinkingConfig = think;
+  geminiFetchRetry("models/" + encodeURIComponent(model) + ":generateContent", {
+    method:"POST",
+    body: JSON.stringify({
+      contents: [{parts: [{text: "Reply with one word: ready"}]}],
+      generationConfig: genCfg
+    })
+  }, 60000, function(){
+    setStatus("keyStatus", "الاتصال وقف في المحاولة الأولى، بيحاول تاني لوحده…", "warn");
+  })
+  .then(function(){
+    setStatus("keyStatus", "المفتاح شغال والموديل " + model + " بيرد. ارفع فصل وترجم صفحة واحدة الأول.", "ok");
+    toast("المفتاح شغال ✅");
+  })
+  .catch(function(err){
+    setStatus("keyStatus", err.message, "err");
+    var key = getKey();
+    showDiag([
+      "model: " + model,
+      "key type: " + keyTypeLabel(key),
+      "key length: " + key.length,
+      "attempts: " + (err.attempts || 1),
+      "error kind: " + (err.kind || "-"),
+      "http status: " + (err.httpStatus || "network"),
+      "google status: " + ((err.google && err.google.status) || "-"),
+      "google message: " + ((err.google && err.google.message) || err.message)
+    ]);
+    if (err.httpStatus === 404){
+      geminiFetch("models?pageSize=100", {method:"GET"}, 30000).then(function(j){
+        var names = ((j && j.models) || [])
+          .map(function(m){ return (m.name || "").replace(/^models\//,""); })
+          .filter(function(n){ return /flash/i.test(n); }).slice(0, 12);
+        if (names.length)
+          setStatus("keyStatus", err.message + "\nموديلات Flash المتاحة لمفتاحك: " + names.join("، "), "err");
+      }).catch(function(){});
+    }
+  })
+  .then(function(){ btn.disabled = false; });
+}
+</script>
+<script>
+"use strict";
+/* ---------------- export: draw Arabic into the page image ---------------- */
+function wrapLines(x, text, maxW){
+  var words = String(text).split(/\s+/).filter(Boolean);
+  var lines = [], line = "";
+  words.forEach(function(w){
+    var test = line ? line + " " + w : w;
+    if (x.measureText(test).width <= maxW || !line) line = test;
+    else { lines.push(line); line = w; }
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+function drawBubbleOnCanvas(x, b, W, H){
+  var bx = b.x*W, by = b.y*H, bw = b.w*W, bh = b.h*H;
+  var text = (b.translation || "").trim();
+  if (!text) return;
+  if (b.fillMode !== "none"){
+    x.fillStyle = b.fill;
+    var r = Math.min(28, bw*0.14, bh*0.3);
+    x.beginPath();
+    if (x.roundRect) x.roundRect(bx, by, bw, bh, r);
+    else x.rect(bx, by, bw, bh);
+    x.fill();
+  }
+  x.fillStyle = b.textColor || contrastText(b.fill);
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.direction = "rtl";
+  var padX = bw*0.07, padY = bh*0.08;
+  var lo = 8, hi = Math.max(10, Math.min(120, bh*0.6)) * (b.fontScale || 1), best = null;
+  for (var i=0;i<18;i++){
+    var size = (lo+hi)/2;
+    x.font = "800 " + size + "px Cairo, Tahoma, sans-serif";
+    var lines = wrapLines(x, text, bw - padX*2);
+    var lh = size * 1.32;
+    var fits = lines.length * lh <= bh - padY*2 &&
+      lines.every(function(ln){ return x.measureText(ln).width <= bw - padX*2 + 2; });
+    if (fits){ best = {size:size, lines:lines, lh:lh}; lo = size; } else hi = size;
+  }
+  if (!best){
+    x.font = "800 10px Cairo, Tahoma, sans-serif";
+    best = {size:10, lines:wrapLines(x, text, bw-padX*2), lh:13.2};
+  }
+  x.font = "800 " + best.size + "px Cairo, Tahoma, sans-serif";
+  var totalH = best.lines.length * best.lh;
+  best.lines.forEach(function(ln, i){
+    x.fillText(ln, bx + bw/2, by + bh/2 - totalH/2 + best.lh*(i+0.5));
+  });
+}
+function renderPageCanvas(p, maxW){
+  var scale = Math.min(1, (maxW || 1800) / p.w);
+  var c = document.createElement("canvas");
+  c.width = Math.round(p.w*scale); c.height = Math.round(p.h*scale);
+  var x = c.getContext("2d");
+  x.fillStyle = "#ffffff"; x.fillRect(0,0,c.width,c.height);
+  x.drawImage(p.img, 0, 0, c.width, c.height);
+  p.bubbles.forEach(function(b){ drawBubbleOnCanvas(x, b, c.width, c.height); });
+  return c;
+}
+function canvasBlob(c){
+  return new Promise(function(res){ c.toBlob(res, "image/jpeg", 0.9); });
+}
+function download(blob, filename){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+function pad3(n){ return ("00"+n).slice(-3); }
+function ensureFonts(){
+  if (document.fonts && document.fonts.load)
+    return document.fonts.load('800 40px Cairo').catch(function(){});
+  return Promise.resolve();
+}
+function exportCbz(){
+  if (!state.pages.length) return;
+  if (typeof JSZip === "undefined"){ toast("مكتبة الضغط لسه بتحمّل، استنى ثواني.", true); return; }
+  var btn = $("exportCbzBtn");
+  btn.disabled = true;
+  setStatus("exportStatus", "بيجهّز صفحات CBZ بالترجمة راكبة عليها…");
+  ensureFonts().then(function(){
+    var zip = new JSZip();
+    var chain = Promise.resolve();
+    state.pages.forEach(function(p, i){
+      chain = chain.then(function(){
+        setStatus("exportStatus", "بيجهّز صفحة " + (i+1) + " من " + state.pages.length + "…");
+        return canvasBlob(renderPageCanvas(p)).then(function(blob){
+          zip.file(pad3(i+1) + ".jpg", blob);
+        });
+      });
+    });
+    return chain.then(function(){
+      return zip.generateAsync({type:"blob", compression:"STORE"});
+    });
+  }).then(function(blob){
+    download(blob, state.chapterName + "-عربي.cbz");
+    setStatus("exportStatus", "نزل ملف CBZ بالترجمة العربية جوّه الفقاعات.", "ok");
+    toast("نزل CBZ المترجم ✅");
+  }).catch(function(err){
+    setStatus("exportStatus", "التصدير فشل: " + err.message, "err");
+  }).then(function(){ btn.disabled = false; });
+}
+function exportPdf(){
+  if (!state.pages.length) return;
+  if (!window.jspdf){ toast("مكتبة PDF لسه بتحمّل، استنى ثواني.", true); return; }
+  var btn = $("exportPdfBtn");
+  btn.disabled = true;
+  setStatus("exportStatus", "بيجهّز PDF بالترجمة راكبة على الصفحات…");
+  ensureFonts().then(function(){
+    var JsPdf = window.jspdf.jsPDF;
+    var doc = null;
+    state.pages.forEach(function(p, i){
+      setStatus("exportStatus", "بيجهّز صفحة " + (i+1) + " من " + state.pages.length + "…");
+      var c = renderPageCanvas(p, 1600);
+      var w = c.width, h = c.height;
+      var orient = h >= w ? "portrait" : "landscape";
+      if (!doc) doc = new JsPdf({orientation:orient, unit:"px", format:[w,h], hotfixes:["px_scaling"]});
+      else doc.addPage([w,h], orient);
+      doc.addImage(c.toDataURL("image/jpeg", 0.88), "JPEG", 0, 0, w, h);
+    });
+    download(doc.output("blob"), state.chapterName + "-عربي.pdf");
+    setStatus("exportStatus", "نزل ملف PDF بالترجمة العربية جوّه الفقاعات.", "ok");
+    toast("نزل PDF المترجم ✅");
+  }).catch(function(err){
+    setStatus("exportStatus", "التصدير فشل: " + err.message, "err");
+  }).then(function(){ btn.disabled = false; });
+}
+
+/* ---------------- wiring ---------------- */
+$("fileInput").addEventListener("change", function(e){
+  handleFiles(e.target.files);
+  e.target.value = "";
+});
+$("demoBtn").addEventListener("click", makeDemo);
+$("demoBtn2").addEventListener("click", makeDemo);
+$("settingsBtn").addEventListener("click", function(){
+  var s = $("settings");
+  s.hidden = !s.hidden;
+  this.setAttribute("aria-expanded", s.hidden ? "false" : "true");
+  if (!s.hidden) window.scrollTo(0, 0);
+});
+$("apiKey").addEventListener("input", refreshKeyDot);
+$("showKeyBtn").addEventListener("click", function(){
+  var inp = $("apiKey");
+  var show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  this.textContent = show ? "إخفاء" : "إظهار";
+});
+$("clearKeyBtn").addEventListener("click", function(){
+  $("apiKey").value = "";
+  refreshKeyDot();
+  setStatus("keyStatus", "اتمسح المفتاح من الصفحة.");
+  $("diag").style.display = "none";
+});
+$("testKeyBtn").addEventListener("click", testKey);
+$("copyDiagBtn").addEventListener("click", function(){
+  var text = $("diag").textContent;
+  function done(){ toast("اتنسخ التشخيص. ابعته في الشات من غير المفتاح نفسه."); }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done).catch(function(){ toast(text); });
+  else toast(text);
+});
+$("prevBtn").addEventListener("click", function(){ goTo(state.cur-1); });
+$("nextBtn").addEventListener("click", function(){ goTo(state.cur+1); });
+$("toggleArBtn").addEventListener("click", function(){
+  state.showAr = !state.showAr;
+  render();
+  toast(state.showAr ? "دي الترجمة العربية راكبة على الصفحة." : "دي الصفحة الأصلية من غير ترجمة.");
+});
+$("drawBtn").addEventListener("click", function(){ setDrawMode(!state.drawMode); });
+$("addBubbleBtn").addEventListener("click", function(){
+  var p = page(); if (!p) return;
+  var b = mkBubble({x:0.28, y:0.4, w:0.44, h:0.14, manual:true});
+  b.fill = sampleFillColor(p, b);
+  p.bubbles.push(b);
+  state.sel = b.id;
+  if (!state.showAr) state.showAr = true;
+  render();
+  var t = $("edOriginal"); if (t) t.focus();
+});
+$("translatePageBtn").addEventListener("click", translateCurrent);
+$("translateAllBtn").addEventListener("click", translateAll);
+$("cancelBtn").addEventListener("click", function(){
+  state.cancel = true;
+  if (state.abort) state.abort.abort();
+  setStatus("translateStatus", "بيوقّف…", "warn");
+});
+$("exportCbzBtn").addEventListener("click", exportCbz);
+$("exportPdfBtn").addEventListener("click", exportPdf);
+document.addEventListener("keydown", function(e){
+  if (!state.pages.length) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === "ArrowLeft") goTo(state.cur+1);
+  if (e.key === "ArrowRight") goTo(state.cur-1);
+});
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(fitAllBubbles, 120);
+});
+["dragover","drop"].forEach(function(ev){
+  document.addEventListener(ev, function(e){
+    e.preventDefault();
+    if (ev === "drop" && e.dataTransfer && e.dataTransfer.files.length)
+      handleFiles(e.dataTransfer.files);
+  });
+});
+refreshKeyDot();
+render();
+</script>
+</body>
+</html>
